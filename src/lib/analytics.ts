@@ -44,6 +44,18 @@ export function isGlobalPrivacyControlEnabled(): boolean {
 }
 
 /**
+ * Returns true if the visitor has explicitly saved v2 (analytics + marketing) preferences.
+ */
+export function hasSavedV2Preferences(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return localStorage.getItem(COOKIE_CONSENT_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Returns the visitor's stored granular cookie preferences, or null if no choice has been recorded.
  * Always enforces marketing = false when Global Privacy Control (GPC) is enabled.
  */
@@ -122,14 +134,17 @@ function ensureMetaPixelLoaded(): boolean {
 
   if (typeof window.fbq === "function") {
     window.fbq("consent", "grant");
+    window.fbq("track", "PageView");
     return false;
   }
 
-  const fbq: FbqFn = (...args: unknown[]) => {
+  const fbq: FbqFn = function () {
     if (fbq.callMethod) {
-      fbq.callMethod(...args);
+      // eslint-disable-next-line prefer-rest-params, prefer-spread
+      fbq.callMethod.apply(fbq, arguments as unknown as unknown[]);
     } else {
-      fbq.queue?.push(args);
+      // eslint-disable-next-line prefer-rest-params
+      fbq.queue?.push(arguments as unknown as unknown[]);
     }
   };
   fbq.push = fbq;
@@ -150,7 +165,6 @@ function ensureMetaPixelLoaded(): boolean {
   }
 
   window.fbq("init", META_PIXEL_ID);
-  window.fbq("consent", "grant");
   window.fbq("track", "PageView");
   return true;
 }

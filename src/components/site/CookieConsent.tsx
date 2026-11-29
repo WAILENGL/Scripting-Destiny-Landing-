@@ -4,6 +4,7 @@ import { Cookie, SlidersHorizontal, X } from "lucide-react";
 import {
   COOKIE_SETTINGS_EVENT,
   getCookiePreferences,
+  hasSavedV2Preferences,
   isGlobalPrivacyControlEnabled,
   setCookiePreferences,
   type CookieConsentPreferences,
@@ -28,12 +29,12 @@ export function CookieConsent() {
     setGpcActive(gpc);
 
     const existing = getCookiePreferences();
-    if (existing === null) {
+    if (!hasSavedV2Preferences()) {
       setHasSaved(false);
-      setAnalyticsEnabled(true);
+      setAnalyticsEnabled(existing ? existing.analytics : true);
       setMarketingEnabled(!gpc);
       setVisible(true);
-    } else {
+    } else if (existing) {
       setHasSaved(true);
       setAnalyticsEnabled(existing.analytics);
       setMarketingEnabled(gpc ? false : existing.marketing);
