@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { LanguageToggle } from "@/components/site/LanguageToggle";
 import { PillarsSection } from "@/components/site/PillarsSection";
 import { useLanguage } from "@/hooks/useLanguage";
+import { openCookieSettings } from "@/lib/analytics";
 import {
   Accordion,
   AccordionContent,
@@ -354,6 +355,13 @@ function Index() {
               <Link to="/terms" className="hover:text-foreground transition-colors whitespace-nowrap">
                 {t.footer.termsOfService}
               </Link>
+              <button
+                type="button"
+                onClick={openCookieSettings}
+                className="hover:text-foreground transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {t.footer.cookieSettings}
+              </button>
             </div>
           </div>
         </footer>

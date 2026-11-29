@@ -275,7 +275,18 @@ export const translations = {
       surveyLink: "Life Clarity & Timing Survey",
       privacyPolicy: "Privacy Policy",
       termsOfService: "Terms of Service",
+      cookieSettings: "Cookie Settings",
       tagline: "Know your nature. Time your moves.",
+    },
+    cookies: {
+      title: "Cookie Preferences",
+      description:
+        "We use strictly necessary storage for site preferences and Stripe checkout, plus optional Google Analytics 4 cookies to understand traffic. We never use advertising cookies or sell your data.",
+      learnMore: "Privacy Policy",
+      decline: "Decline",
+      accept: "Accept Analytics",
+      statusGranted: "Analytics currently enabled",
+      statusDenied: "Analytics currently declined",
     },
     confirmed: {
       backHome: "Back to home",
@@ -444,7 +455,18 @@ export const translations = {
       surveyLink: "生命清晰度与时机洞察调研",
       privacyPolicy: "隐私政策",
       termsOfService: "服务条款",
+      cookieSettings: "Cookie 设置",
       tagline: "洞悉天性 · 顺势而为",
+    },
+    cookies: {
+      title: "Cookie 偏好设置",
+      description:
+        "我们仅使用维持网站偏好与 Stripe 结账所需的必要存储，以及用于了解访问流量的可选 Google Analytics 4 分析 Cookie。我们绝不使用广告追踪 Cookie，也绝不出售您的数据。",
+      learnMore: "隐私政策",
+      decline: "拒绝分析",
+      accept: "接受分析",
+      statusGranted: "当前状态：已开启分析 Cookie",
+      statusDenied: "当前状态：已关闭分析 Cookie",
     },
     confirmed: {
       backHome: "返回首页",

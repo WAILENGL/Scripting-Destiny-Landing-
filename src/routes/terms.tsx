@@ -5,6 +5,7 @@ import astrolabe from "@/assets/bazi-astrolabe.jpg";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { LanguageToggle } from "@/components/site/LanguageToggle";
 import { useLanguage } from "@/hooks/useLanguage";
+import { openCookieSettings } from "@/lib/analytics";
 
 const TITLE = "Terms of Service & End User Agreement — Scripting Destiny";
 const DESC =
@@ -84,7 +85,7 @@ function TermsPage() {
             <span className="text-muted-foreground block text-[11px] uppercase tracking-wider font-semibold">
               {isZh ? "生效与更新日期" : "Effective & Last Updated"}
             </span>
-            <span className="font-medium text-foreground">November 26, 2026</span>
+            <span className="font-medium text-foreground">November 29, 2026</span>
           </div>
           <div>
             <span className="text-muted-foreground block text-[11px] uppercase tracking-wider font-semibold">
@@ -245,9 +246,9 @@ function TermsPage() {
                     The 7-Day Dialogue Clock (7 Business Days):
                   </strong>{" "}
                   Your consultation covers{" "}
-                  <strong>7 business days (Monday through Friday, excluding weekends)</strong>—please
-                  note that responses are sent on business days and correspondence is not conducted
-                  on the weekends. Your 7-business-day private email Q&amp;A clock begins{" "}
+                  <strong>7 business days (Monday through Friday, excluding weekends)</strong>
+                  —please note that responses are sent on business days and correspondence is not
+                  conducted on the weekends. Your 7-business-day private email Q&amp;A clock begins{" "}
                   <strong>
                     ONLY after Blake’s opening analysis email is delivered to you, never at the time
                     of purchase
@@ -305,8 +306,8 @@ function TermsPage() {
               </p>
               <p>
                 <strong>3. 1-on-1 Private Email Consultations:</strong> Because the 24-page Full
-                Reading PDF dossier ($49.99 USD standard retail value) is delivered within minutes of
-                purchase, if a customer requests cancellation of a 1-on-1 Consultation within the
+                Reading PDF dossier ($49.99 USD standard retail value) is delivered within minutes
+                of purchase, if a customer requests cancellation of a 1-on-1 Consultation within the
                 permitted <strong>48-hour window</strong> after their Full Reading report has
                 already been delivered, they will be refunded the amount paid{" "}
                 <strong>
@@ -807,6 +808,13 @@ function TermsPage() {
             <Link to="/terms" className="text-foreground font-medium underline underline-offset-4">
               {isZh ? "服务条款" : "Terms of Service"}
             </Link>
+            <button
+              type="button"
+              onClick={openCookieSettings}
+              className="hover:text-foreground transition-colors cursor-pointer"
+            >
+              {isZh ? "Cookie 设置" : "Cookie Settings"}
+            </button>
           </div>
         </div>
       </footer>

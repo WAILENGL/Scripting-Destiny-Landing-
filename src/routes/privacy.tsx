@@ -5,6 +5,7 @@ import astrolabe from "@/assets/bazi-astrolabe.jpg";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { LanguageToggle } from "@/components/site/LanguageToggle";
 import { useLanguage } from "@/hooks/useLanguage";
+import { openCookieSettings } from "@/lib/analytics";
 
 const TITLE = "Privacy & Birth Data Protection Policy — Scripting Destiny";
 const DESC =
@@ -84,7 +85,7 @@ function PrivacyPage() {
             <span className="text-muted-foreground block text-[11px] uppercase tracking-wider font-semibold">
               {isZh ? "生效与更新日期" : "Effective & Last Updated"}
             </span>
-            <span className="font-medium text-foreground">November 26, 2026</span>
+            <span className="font-medium text-foreground">November 29, 2026</span>
           </div>
           <div>
             <span className="text-muted-foreground block text-[11px] uppercase tracking-wider font-semibold">
@@ -348,6 +349,16 @@ function PrivacyPage() {
                     </td>
                     <td className="py-3 pl-4">Compliance with law &amp; security operations</td>
                   </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-medium text-foreground">
+                      Optional Website Analytics (Google Analytics 4 via Consent Mode v2)
+                    </td>
+                    <td className="py-3 px-4">
+                      <strong>Freely Given Consent</strong> (Art. 6(1)(a)) — disabled by default
+                      until opt-in
+                    </td>
+                    <td className="py-3 pl-4">Opt-in Consent (revocable anytime)</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -434,6 +445,15 @@ function PrivacyPage() {
               <li>
                 <strong className="text-foreground">Substack Inc. (USA):</strong> Editorial
                 publication platform for users who opt in to our essays.
+              </li>
+              <li>
+                <strong className="text-foreground">
+                  Google Analytics 4 (Google LLC / Google Ireland Limited):
+                </strong>{" "}
+                Optional website traffic and funnel analytics operating under{" "}
+                <strong>Google Consent Mode v2</strong>. Analytics cookies are disabled by default
+                until you click “Accept Analytics” in our cookie banner, IP anonymization is
+                enabled, and advertising/remarketing signals remain permanently denied.
               </li>
               <li>
                 <strong className="text-foreground">Cloud Infrastructure &amp; Web Hosting:</strong>{" "}
@@ -635,11 +655,21 @@ function PrivacyPage() {
               </h2>
               <p className="text-muted-foreground text-sm">
                 We do <strong>not</strong> deploy third-party cross-site advertising cookies or
-                tracking pixels. We use only strictly functional client-side keys (
-                <code>sd-lang</code>, <code>sd-theme</code>) and strictly necessary
-                session/fraud-prevention cookies set by <strong>Stripe</strong> during payment
-                checkout, which are exempt from advertising cookie consent mandates under the
-                ePrivacy Directive.
+                behavioral remarketing pixels. We use strictly functional storage (
+                <code>sd-lang</code>, <code>sd-theme</code>, <code>sd-cookie-consent</code>, intake
+                draft state, and strictly necessary <strong>Stripe</strong> checkout/fraud cookies).
+                Optional <strong>Google Analytics 4</strong> cookies (<code>_ga</code>,{" "}
+                <code>_ga_*</code>) operate under <strong>Google Consent Mode v2</strong>—they
+                remain disabled by default until you opt in via our cookie banner, with advertising
+                signals permanently denied. You may change or withdraw consent at any time via{" "}
+                <button
+                  type="button"
+                  onClick={openCookieSettings}
+                  className="text-foreground underline underline-offset-2 hover:text-accent font-medium cursor-pointer"
+                >
+                  {isZh ? "Cookie 设置" : "Cookie Settings"}
+                </button>
+                .
               </p>
             </div>
             <div>
@@ -830,7 +860,9 @@ function PrivacyPage() {
                     <strong>Zero Data Brokering (No Sale or Sharing):</strong> Scripting Destiny has{" "}
                     <strong>not sold or shared</strong> (for cross-context behavioral advertising)
                     personal information of consumers in the preceding 12 months, and does not sell
-                    or share information of consumers under 16 years of age.
+                    or share information of consumers under 16 years of age. Optional Google
+                    Analytics 4 runs with <code>ad_storage</code>, <code>ad_user_data</code>, and{" "}
+                    <code>ad_personalization</code> permanently set to <code>denied</code>.
                   </li>
                   <li>
                     <strong>Sensitive Personal Information (SPI) &amp; Coarse Geolocation:</strong>{" "}
@@ -1029,6 +1061,13 @@ function PrivacyPage() {
             <Link to="/terms" className="hover:text-foreground transition-colors">
               {isZh ? "服务条款" : "Terms of Service"}
             </Link>
+            <button
+              type="button"
+              onClick={openCookieSettings}
+              className="hover:text-foreground transition-colors cursor-pointer"
+            >
+              {isZh ? "Cookie 设置" : "Cookie Settings"}
+            </button>
           </div>
         </div>
       </footer>

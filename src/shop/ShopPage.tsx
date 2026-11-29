@@ -42,7 +42,7 @@ import {
   type PaidTier,
   type Prices
 } from './orders';
-import { trackEvent } from '@/lib/analytics';
+import { openCookieSettings, trackEvent } from '@/lib/analytics';
 
 interface GeocodingResult {
   id?: number;
@@ -1797,6 +1797,13 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
             >
               Legal &amp; Metaphysical Disclaimers
             </button>
+            <button
+              type="button"
+              onClick={openCookieSettings}
+              className="hover:text-brand-gold underline underline-offset-4 cursor-pointer transition-colors"
+            >
+              Cookie Settings
+            </button>
             <a
               href="mailto:support@scriptingdestiny.com"
               className="hover:text-brand-gold underline underline-offset-4 transition-colors"
@@ -1930,9 +1937,9 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                     </ul>
                   </div>
                   <div>
-                    <h3 className="font-semibold text-text-main text-sm mb-1">3. Payment &amp; Email Delivery Processors</h3>
+                    <h3 className="font-semibold text-text-main text-sm mb-1">3. Payment, Email &amp; Optional Analytics</h3>
                     <p>
-                      Financial details are handled exclusively by Stripe; Scripting Destiny never sees or stores card numbers. Transactional report emails and links are delivered via Brevo.
+                      Financial details are handled exclusively by Stripe; Scripting Destiny never sees or stores card numbers. Transactional report emails and links are delivered via Brevo. Optional site traffic analytics via Google Analytics 4 operate under Google Consent Mode v2 (disabled by default until you opt in via our cookie banner, with advertising signals permanently disabled).
                     </p>
                   </div>
                   <div>

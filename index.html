@@ -8,14 +8,34 @@
     <meta name="theme-color" content="#131417" id="theme-color-meta" />
     <link rel="icon" type="image/png" href="./favicon.png" />
 
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-PH70NM11Q5"></script>
+    <!-- Google Consent Mode v2 (default denied until explicit opt-in) -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
+      (function () {
+        var analyticsConsent = "denied";
+        try {
+          if (localStorage.getItem("sd-cookie-consent") === "granted") {
+            analyticsConsent = "granted";
+          }
+        } catch (e) {}
+        gtag("consent", "default", {
+          ad_storage: "denied",
+          ad_user_data: "denied",
+          ad_personalization: "denied",
+          analytics_storage: analyticsConsent,
+          functionality_storage: "granted",
+          security_storage: "granted",
+          wait_for_update: 500
+        });
+      })();
+    </script>
 
-      gtag('config', 'G-PH70NM11Q5');
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-PH70NM11Q5"></script>
+    <script>
+      gtag("js", new Date());
+      gtag("config", "G-PH70NM11Q5", { anonymize_ip: true });
     </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
