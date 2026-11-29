@@ -1,26 +1,72 @@
+interface FbqFn {
+  (...args: unknown[]): void;
+  callMethod?: (...args: unknown[]) => void;
+  queue?: unknown[][];
+  push?: (...args: unknown[]) => void;
+  loaded?: boolean;
+  version?: string;
+}
+
 declare global {
   interface Window {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
+    fbq?: FbqFn;
+    _fbq?: FbqFn;
   }
 }
 
 export const GA_MEASUREMENT_ID = "G-PH70NM11Q5";
-export const COOKIE_CONSENT_KEY = "sd-cookie-consent";
+export const META_PIXEL_ID = "1463195326016269";
+export const COOKIE_CONSENT_KEY = "sd-cookie-consent-v2";
+export const LEGACY_COOKIE_CONSENT_KEY = "sd-cookie-consent";
 export const COOKIE_SETTINGS_EVENT = "sd-open-cookie-settings";
 export const COOKIE_CONSENT_CHANGE_EVENT = "sd-cookie-consent-change";
 
+const TRACKED_PURCHASES_KEY = "sd-tracked-purchases";
+
 export type CookieConsentChoice = "granted" | "denied";
 
+export interface CookieConsentPreferences {
+  analytics: boolean;
+  marketing: boolean;
+}
+
 /**
- * Returns the visitor's stored analytics consent choice, or null if no choice has been recorded.
+ * Returns true if the visitor's browser is broadcasting a Global Privacy Control (GPC) signal
+ * (11 CCR § 7025 / California CPRA opt-out preference signal).
  */
-export function getCookieConsent(): CookieConsentChoice | null {
+export function isGlobalPrivacyControlEnabled(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return (
+    (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true
+  );
+}
+
+/**
+ * Returns the visitor's stored granular cookie preferences, or null if no choice has been recorded.
+ * Always enforces marketing = false when Global Privacy Control (GPC) is enabled.
+ */
+export function getCookiePreferences(): CookieConsentPreferences | null {
   if (typeof window === "undefined") return null;
+  const gpc = isGlobalPrivacyControlEnabled();
   try {
-    const saved = localStorage.getItem(COOKIE_CONSENT_KEY);
-    if (saved === "granted" || saved === "denied") {
-      return saved;
+    const rawV2 = localStorage.getItem(COOKIE_CONSENT_KEY);
+    if (rawV2) {
+      const parsed = JSON.parse(rawV2) as Partial<CookieConsentPreferences>;
+      if (typeof parsed.analytics === "boolean" && typeof parsed.marketing === "boolean") {
+        return {
+          analytics: parsed.analytics,
+          marketing: gpc ? false : parsed.marketing,
+        };
+      }
+    }
+    const legacy = localStorage.getItem(LEGACY_COOKIE_CONSENT_KEY);
+    if (legacy === "granted" || legacy === "denied") {
+      return {
+        analytics: legacy === "granted",
+        marketing: false,
+      };
     }
   } catch {
     // Ignore storage read errors
@@ -29,9 +75,27 @@ export function getCookieConsent(): CookieConsentChoice | null {
 }
 
 /**
- * Clears any existing Google Analytics cookies (_ga, _ga_*) when consent is declined or withdrawn.
+ * Returns the visitor's analytics consent status, or null if no choice has been recorded.
  */
-function clearAnalyticsCookies(): void {
+export function getCookieConsent(): CookieConsentChoice | null {
+  const prefs = getCookiePreferences();
+  if (!prefs) return null;
+  return prefs.analytics ? "granted" : "denied";
+}
+
+/**
+ * Returns true only when the visitor explicitly opted in to marketing cookies and GPC is not active.
+ */
+export function hasMarketingConsent(): boolean {
+  if (isGlobalPrivacyControlEnabled()) return false;
+  const prefs = getCookiePreferences();
+  return prefs?.marketing === true;
+}
+
+/**
+ * Expires cookies matching the given prefixes across the current hostname and parent domain.
+ */
+function clearCookiesByPrefix(prefixes: string[]): void {
   if (typeof document === "undefined" || typeof window === "undefined") return;
   const hostParts = window.location.hostname.split(".");
   const domains = ["", window.location.hostname];
@@ -41,7 +105,7 @@ function clearAnalyticsCookies(): void {
   const cookies = document.cookie.split(";");
   for (const raw of cookies) {
     const name = raw.split("=")[0]?.trim();
-    if (!name || (!name.startsWith("_ga") && name !== "_gid")) continue;
+    if (!name || !prefixes.some((p) => name === p || name.startsWith(p))) continue;
     for (const domain of domains) {
       const domainAttr = domain ? `; domain=${domain}` : "";
       document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${domainAttr}`;
@@ -50,12 +114,61 @@ function clearAnalyticsCookies(): void {
 }
 
 /**
- * Saves the visitor's analytics cookie preference and updates Google Consent Mode v2.
+ * Lazily injects and initializes the Meta Pixel script only after marketing consent is granted.
  */
-export function setCookieConsent(choice: CookieConsentChoice): void {
+function ensureMetaPixelLoaded(): boolean {
+  if (typeof window === "undefined" || typeof document === "undefined") return false;
+  if (isGlobalPrivacyControlEnabled()) return false;
+
+  if (typeof window.fbq === "function") {
+    window.fbq("consent", "grant");
+    return false;
+  }
+
+  const fbq: FbqFn = (...args: unknown[]) => {
+    if (fbq.callMethod) {
+      fbq.callMethod(...args);
+    } else {
+      fbq.queue?.push(args);
+    }
+  };
+  fbq.push = fbq;
+  fbq.loaded = true;
+  fbq.version = "2.0";
+  fbq.queue = [];
+  window.fbq = fbq;
+  if (!window._fbq) window._fbq = fbq;
+
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://connect.facebook.net/en_US/fbevents.js";
+  const firstScript = document.getElementsByTagName("script")[0];
+  if (firstScript?.parentNode) {
+    firstScript.parentNode.insertBefore(script, firstScript);
+  } else {
+    document.head.appendChild(script);
+  }
+
+  window.fbq("init", META_PIXEL_ID);
+  window.fbq("consent", "grant");
+  window.fbq("track", "PageView");
+  return true;
+}
+
+/**
+ * Saves granular analytics & marketing preferences, updates Google Consent Mode v2,
+ * and activates or revokes the Meta Pixel accordingly.
+ */
+export function setCookiePreferences(prefs: CookieConsentPreferences): void {
   if (typeof window === "undefined") return;
+  const effective: CookieConsentPreferences = {
+    analytics: Boolean(prefs.analytics),
+    marketing: isGlobalPrivacyControlEnabled() ? false : Boolean(prefs.marketing),
+  };
+
   try {
-    localStorage.setItem(COOKIE_CONSENT_KEY, choice);
+    localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify(effective));
+    localStorage.setItem(LEGACY_COOKIE_CONSENT_KEY, effective.analytics ? "granted" : "denied");
   } catch {
     // Ignore storage write errors
   }
@@ -65,21 +178,38 @@ export function setCookieConsent(choice: CookieConsentChoice): void {
       ad_storage: "denied",
       ad_user_data: "denied",
       ad_personalization: "denied",
-      analytics_storage: choice,
+      analytics_storage: effective.analytics ? "granted" : "denied",
       functionality_storage: "granted",
       security_storage: "granted",
     });
   }
 
-  if (choice === "denied") {
-    clearAnalyticsCookies();
+  if (!effective.analytics) {
+    clearCookiesByPrefix(["_ga", "_gid"]);
   }
 
-  window.dispatchEvent(new CustomEvent(COOKIE_CONSENT_CHANGE_EVENT, { detail: choice }));
+  if (effective.marketing) {
+    ensureMetaPixelLoaded();
+  } else {
+    if (typeof window.fbq === "function") {
+      window.fbq("consent", "revoke");
+    }
+    clearCookiesByPrefix(["_fbp", "_fbc"]);
+  }
+
+  window.dispatchEvent(new CustomEvent(COOKIE_CONSENT_CHANGE_EVENT, { detail: effective }));
 }
 
 /**
- * Opens the Cookie Settings banner from any footer link or legal page.
+ * Convenience helper to accept or decline both analytics and marketing cookies together.
+ */
+export function setCookieConsent(choice: CookieConsentChoice): void {
+  const granted = choice === "granted";
+  setCookiePreferences({ analytics: granted, marketing: granted });
+}
+
+/**
+ * Opens the Cookie Settings / Your Privacy Choices banner from any footer link or legal page.
  */
 export function openCookieSettings(): void {
   if (typeof window === "undefined") return;
@@ -89,7 +219,7 @@ export function openCookieSettings(): void {
 /**
  * Dispatches a custom GA4 event safely only when gtag is loaded and analytics consent is granted.
  */
-export function trackEvent(eventName: string, params?: Record<string, unknown>) {
+export function trackEvent(eventName: string, params?: Record<string, unknown>): void {
   if (
     typeof window !== "undefined" &&
     typeof window.gtag === "function" &&
@@ -100,24 +230,122 @@ export function trackEvent(eventName: string, params?: Record<string, unknown>) 
 }
 
 /**
- * Tracks lead generation (waitlist signup) matching GA4 standard lead conversion.
+ * Dispatches a standard Meta Pixel event safely only when marketing consent is granted and GPC is off.
  */
-export function trackLead(source: "calculator" | "landing_footer", withSubstack: boolean) {
+export function trackMetaEvent(eventName: string, params?: Record<string, unknown>): void {
+  if (typeof window === "undefined" || !hasMarketingConsent()) return;
+  if (typeof window.fbq !== "function") {
+    ensureMetaPixelLoaded();
+  }
+  if (typeof window.fbq === "function") {
+    if (params) {
+      window.fbq("track", eventName, params);
+    } else {
+      window.fbq("track", eventName);
+    }
+  }
+}
+
+/**
+ * Fires a Meta Pixel PageView on client-side SPA route transitions when marketing consent is granted.
+ */
+export function trackMetaPageView(): void {
+  trackMetaEvent("PageView");
+}
+
+/**
+ * Tracks lead generation (waitlist signup) across GA4 and Meta Pixel.
+ */
+export function trackLead(source: "calculator" | "landing_footer", withSubstack: boolean): void {
   trackEvent("generate_lead", {
     event_category: "lead",
     event_label: source,
     method: "waitlist",
     with_substack: withSubstack,
   });
+  trackMetaEvent("Lead", {
+    content_name: source,
+    content_category: "waitlist",
+  });
 }
 
 /**
- * Tracks when a visitor calculates their BaZi Day Master.
+ * Tracks when a visitor calculates their free BaZi Day Master chart.
  */
-export function trackChartCalculation(dayMasterHanzi?: string, element?: string) {
+export function trackChartCalculation(dayMasterHanzi?: string, element?: string): void {
   trackEvent("calculate_bazi", {
     event_category: "engagement",
     day_master: dayMasterHanzi,
     element: element,
+  });
+  trackMetaEvent("ViewContent", {
+    content_name: "Free BaZi Chart",
+    content_category: "calculator",
+  });
+}
+
+/**
+ * Tracks checkout initiation in /shop across GA4 and Meta Pixel (InitiateCheckout).
+ */
+export function trackInitiateCheckout(opts: {
+  tier: string;
+  tierName: string;
+  value?: number;
+  currency?: string;
+  source: string;
+  hasDiscount: boolean;
+}): void {
+  const currency = (opts.currency || "USD").toUpperCase();
+  trackEvent("checkout_started", {
+    tier: opts.tier,
+    source: opts.source,
+    has_discount: opts.hasDiscount,
+    ...(typeof opts.value === "number" ? { value: opts.value, currency } : {}),
+  });
+  trackMetaEvent("InitiateCheckout", {
+    content_ids: [opts.tier],
+    content_name: opts.tierName,
+    content_type: "product",
+    num_items: 1,
+    ...(typeof opts.value === "number" ? { value: opts.value, currency } : {}),
+  });
+}
+
+/**
+ * Tracks a confirmed Stripe purchase across GA4 and Meta Pixel (Purchase),
+ * deduplicated per orderKey so page refreshes never double-count revenue.
+ */
+export function trackPurchase(opts: {
+  orderKey: string;
+  tier: string;
+  tierName: string;
+  value: number;
+  currency?: string;
+}): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = localStorage.getItem(TRACKED_PURCHASES_KEY);
+    const seen: string[] = raw ? JSON.parse(raw) : [];
+    if (seen.includes(opts.orderKey)) return;
+    seen.push(opts.orderKey);
+    localStorage.setItem(TRACKED_PURCHASES_KEY, JSON.stringify(seen.slice(-20)));
+  } catch {
+    // Proceed even if storage is unavailable
+  }
+
+  const currency = (opts.currency || "USD").toUpperCase();
+  trackEvent("purchase", {
+    transaction_id: opts.orderKey,
+    value: opts.value,
+    currency,
+    items: [{ item_id: opts.tier, item_name: opts.tierName, price: opts.value, quantity: 1 }],
+  });
+  trackMetaEvent("Purchase", {
+    value: opts.value,
+    currency,
+    content_ids: [opts.tier],
+    content_name: opts.tierName,
+    content_type: "product",
+    num_items: 1,
   });
 }

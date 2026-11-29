@@ -8,17 +8,25 @@
     <meta name="theme-color" content="#131417" id="theme-color-meta" />
     <link rel="icon" type="image/png" href="./favicon.png" />
 
-    <!-- Google Consent Mode v2 (default denied until explicit opt-in) -->
+    <!-- Google Consent Mode v2 & Consent-Gated Meta Pixel (default denied until explicit opt-in) -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       (function () {
         var analyticsConsent = "denied";
+        var marketingGranted = false;
+        var gpcEnabled = Boolean(navigator && navigator.globalPrivacyControl === true);
         try {
-          if (localStorage.getItem("sd-cookie-consent") === "granted") {
+          var v2 = localStorage.getItem("sd-cookie-consent-v2");
+          if (v2) {
+            var parsed = JSON.parse(v2);
+            if (parsed && parsed.analytics === true) analyticsConsent = "granted";
+            if (parsed && parsed.marketing === true && !gpcEnabled) marketingGranted = true;
+          } else if (localStorage.getItem("sd-cookie-consent") === "granted") {
             analyticsConsent = "granted";
           }
         } catch (e) {}
+
         gtag("consent", "default", {
           ad_storage: "denied",
           ad_user_data: "denied",
@@ -28,6 +36,20 @@
           security_storage: "granted",
           wait_for_update: 500
         });
+
+        if (marketingGranted) {
+          !function(f,b,e,v,n,t,s)
+          {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+          n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+          if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+          n.queue=[];t=b.createElement(e);t.async=!0;
+          t.src=v;s=b.getElementsByTagName(e)[0];
+          s.parentNode.insertBefore(t,s)}(window, document,'script',
+          'https://connect.facebook.net/en_US/fbevents.js');
+          window.fbq("init", "1463195326016269");
+          window.fbq("consent", "grant");
+          window.fbq("track", "PageView");
+        }
       })();
     </script>
 

@@ -42,7 +42,7 @@ import {
   type PaidTier,
   type Prices
 } from './orders';
-import { openCookieSettings, trackEvent } from '@/lib/analytics';
+import { openCookieSettings, trackInitiateCheckout } from '@/lib/analytics';
 
 interface GeocodingResult {
   id?: number;
@@ -441,7 +441,15 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
     }
     setBusyTier(tier);
     setError(null);
-    trackEvent('checkout_started', { tier, source: 'shop_saved_intake', has_discount: Boolean(activeDiscount) });
+    const net = netTierPricing(tier);
+    trackInitiateCheckout({
+      tier,
+      tierName: TIER_INFO[tier].name,
+      value: net ? Number((net.netCents / 100).toFixed(2)) : undefined,
+      currency: prices?.currency || 'USD',
+      source: 'shop_saved_intake',
+      hasDiscount: Boolean(activeDiscount)
+    });
     try {
       const url = await startCheckout(savedIntake.intakeId, tier, activeDiscount?.code, { returnTo: 'shop', language: reportLanguage });
       window.location.assign(url);
@@ -496,10 +504,14 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
     }
 
     setBusyTier(selectedTier);
-    trackEvent('checkout_started', {
+    const formNet = netTierPricing(selectedTier);
+    trackInitiateCheckout({
       tier: selectedTier,
+      tierName: TIER_INFO[selectedTier].name,
+      value: formNet ? Number((formNet.netCents / 100).toFixed(2)) : undefined,
+      currency: prices?.currency || 'USD',
       source: savedIntake ? 'shop_edited_intake' : 'shop_direct',
-      has_discount: Boolean(activeDiscount)
+      hasDiscount: Boolean(activeDiscount)
     });
 
     try {
@@ -1802,7 +1814,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
               onClick={openCookieSettings}
               className="hover:text-brand-gold underline underline-offset-4 cursor-pointer transition-colors"
             >
-              Cookie Settings
+              Your Privacy Choices
             </button>
             <a
               href="mailto:support@scriptingdestiny.com"
@@ -1937,9 +1949,9 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                     </ul>
                   </div>
                   <div>
-                    <h3 className="font-semibold text-text-main text-sm mb-1">3. Payment, Email &amp; Optional Analytics</h3>
+                    <h3 className="font-semibold text-text-main text-sm mb-1">3. Payment, Email &amp; Optional Analytics / Ad Measurement</h3>
                     <p>
-                      Financial details are handled exclusively by Stripe; Scripting Destiny never sees or stores card numbers. Transactional report emails and links are delivered via Brevo. Optional site traffic analytics via Google Analytics 4 operate under Google Consent Mode v2 (disabled by default until you opt in via our cookie banner, with advertising signals permanently disabled).
+                      Financial details are handled exclusively by Stripe; Scripting Destiny never sees or stores card numbers. Transactional report emails and links are delivered via Brevo. Optional Google Analytics 4 and Meta Pixel (ad conversion measurement) operate strictly on an opt-in basis via our Cookie Preferences banner, automatically honor Global Privacy Control (GPC) signals, and never receive your birth details or life context notes.
                     </p>
                   </div>
                   <div>

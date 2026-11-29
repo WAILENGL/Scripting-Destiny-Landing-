@@ -1,6 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Download, Loader2, MailCheck, Clock, X } from 'lucide-react';
-import { clearCheckout, getOrderStatus, paidPdfUrl, recallCheckout, rememberCheckout, type CheckoutOutcome, type PaidTier, TIER_INFO } from './orders';
+import { clearCheckout, getOrderStatus, getPrices, paidPdfUrl, recallCheckout, rememberCheckout, type CheckoutOutcome, type PaidTier, TIER_INFO } from './orders';
+import { trackPurchase } from '@/lib/analytics';
+
+const FALLBACK_TIER_USD: Record<PaidTier, number> = {
+  standard: 19.99,
+  premium: 49.99,
+  consult: 199
+};
 
 interface CheckoutReturnProps {
   outcome: CheckoutOutcome;
@@ -70,6 +77,28 @@ export function CheckoutReturn({ outcome, intakeId, onClose }: CheckoutReturnPro
         const paid = s.orders.find((o) => o.tier === 'consult' || o.tier === 'premium' || o.tier === 'standard');
         if (paid) {
           const tier = paid.tier as PaidTier;
+          if (paid.status === 'paid' || paid.status === 'generating' || paid.status === 'ready') {
+            void getPrices()
+              .then((p) => {
+                const cents = p?.[tier];
+                trackPurchase({
+                  orderKey: `${intakeId}:${tier}`,
+                  tier,
+                  tierName: TIER_INFO[tier].name,
+                  value: typeof cents === 'number' ? Number((cents / 100).toFixed(2)) : FALLBACK_TIER_USD[tier],
+                  currency: p?.currency || 'USD'
+                });
+              })
+              .catch(() => {
+                trackPurchase({
+                  orderKey: `${intakeId}:${tier}`,
+                  tier,
+                  tierName: TIER_INFO[tier].name,
+                  value: FALLBACK_TIER_USD[tier],
+                  currency: 'USD'
+                });
+              });
+          }
           if (paid.status === 'ready') { clearCheckout(); setView({ kind: 'ready', tier, emailSent: paid.emailSent }); return; }
           if (paid.status === 'refunded') { clearCheckout(); setView({ kind: 'refunded' }); return; }
           if (paid.status === 'failed') { clearCheckout(); setView({ kind: 'delayed' }); return; }

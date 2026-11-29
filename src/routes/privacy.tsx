@@ -359,6 +359,16 @@ function PrivacyPage() {
                     </td>
                     <td className="py-3 pl-4">Opt-in Consent (revocable anytime)</td>
                   </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-medium text-foreground">
+                      Optional Ad Conversion Measurement (Meta Pixel)
+                    </td>
+                    <td className="py-3 px-4">
+                      <strong>Freely Given Consent</strong> (Art. 6(1)(a)) — disabled by default
+                      until opt-in &amp; blocked under GPC
+                    </td>
+                    <td className="py-3 pl-4">Opt-in Consent (revocable anytime)</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -452,8 +462,19 @@ function PrivacyPage() {
                 </strong>{" "}
                 Optional website traffic and funnel analytics operating under{" "}
                 <strong>Google Consent Mode v2</strong>. Analytics cookies are disabled by default
-                until you click “Accept Analytics” in our cookie banner, IP anonymization is
-                enabled, and advertising/remarketing signals remain permanently denied.
+                until you opt in via our cookie banner, IP anonymization is enabled, and Google
+                advertising/remarketing signals remain permanently denied.
+              </li>
+              <li>
+                <strong className="text-foreground">
+                  Meta Platforms, Inc. / Meta Platforms Ireland Limited (Meta Pixel):
+                </strong>{" "}
+                Optional ad conversion measurement (<code>PageView</code>, <code>Lead</code>,{" "}
+                <code>ViewContent</code>, <code>InitiateCheckout</code>, and <code>Purchase</code>{" "}
+                value/tier events) that loads strictly after you opt in to Ad Measurement cookies
+                and is automatically blocked when Global Privacy Control (GPC) is active. Meta Pixel
+                never receives your birth details, voluntary life context notes, or PDF report
+                contents.
               </li>
               <li>
                 <strong className="text-foreground">Cloud Infrastructure &amp; Web Hosting:</strong>{" "}
@@ -654,20 +675,22 @@ function PrivacyPage() {
                 {isZh ? "Cookie 与本地存储" : "Cookies & Local Storage"}
               </h2>
               <p className="text-muted-foreground text-sm">
-                We do <strong>not</strong> deploy third-party cross-site advertising cookies or
-                behavioral remarketing pixels. We use strictly functional storage (
-                <code>sd-lang</code>, <code>sd-theme</code>, <code>sd-cookie-consent</code>, intake
-                draft state, and strictly necessary <strong>Stripe</strong> checkout/fraud cookies).
-                Optional <strong>Google Analytics 4</strong> cookies (<code>_ga</code>,{" "}
-                <code>_ga_*</code>) operate under <strong>Google Consent Mode v2</strong>—they
-                remain disabled by default until you opt in via our cookie banner, with advertising
-                signals permanently denied. You may change or withdraw consent at any time via{" "}
+                We use strictly functional storage (<code>sd-lang</code>, <code>sd-theme</code>,{" "}
+                <code>sd-cookie-consent-v2</code>, intake draft state, and strictly necessary{" "}
+                <strong>Stripe</strong> checkout/fraud cookies). Optional{" "}
+                <strong>Google Analytics 4</strong> cookies (<code>_ga</code>, <code>_ga_*</code>)
+                operate under <strong>Google Consent Mode v2</strong> (disabled by default until
+                opt-in, IP anonymized, Google ad signals permanently denied). Optional{" "}
+                <strong>Meta Pixel</strong> cookies (<code>_fbp</code>, <code>_fbc</code>) load only
+                when you explicitly opt in to Ad Measurement cookies and are automatically blocked
+                whenever Global Privacy Control (GPC) is enabled. You may change or withdraw consent
+                at any time via{" "}
                 <button
                   type="button"
                   onClick={openCookieSettings}
                   className="text-foreground underline underline-offset-2 hover:text-accent font-medium cursor-pointer"
                 >
-                  {isZh ? "Cookie 设置" : "Cookie Settings"}
+                  {isZh ? "隐私与 Cookie 设置" : "Your Privacy Choices"}
                 </button>
                 .
               </p>
@@ -818,10 +841,15 @@ function PrivacyPage() {
                         F. Internet / Electronic Activity
                       </td>
                       <td className="py-2.5 px-3">
-                        Browser type, device headers, page interactions
+                        Browser type, device headers, page interactions, optional Meta Pixel
+                        conversion events (<code>_fbp</code>) if opted in
                       </td>
-                      <td className="py-2.5 px-3">30–90 days (security &amp; fraud logs)</td>
-                      <td className="py-2.5 pl-3 text-wood font-semibold">NO</td>
+                      <td className="py-2.5 px-3">
+                        30–90 days (security logs / Meta Pixel cookie)
+                      </td>
+                      <td className="py-2.5 pl-3 text-foreground font-medium">
+                        Sold: NO · Shared: Opt-in only (Meta Pixel; off under GPC)
+                      </td>
                     </tr>
                     <tr>
                       <td className="py-2.5 pr-3 font-medium text-foreground">
@@ -857,12 +885,17 @@ function PrivacyPage() {
                 </strong>
                 <ul className="space-y-1.5 list-disc list-inside">
                   <li>
-                    <strong>Zero Data Brokering (No Sale or Sharing):</strong> Scripting Destiny has{" "}
-                    <strong>not sold or shared</strong> (for cross-context behavioral advertising)
-                    personal information of consumers in the preceding 12 months, and does not sell
-                    or share information of consumers under 16 years of age. Optional Google
-                    Analytics 4 runs with <code>ad_storage</code>, <code>ad_user_data</code>, and{" "}
-                    <code>ad_personalization</code> permanently set to <code>denied</code>.
+                    <strong>Zero Data Selling &amp; Opt-In Ad Measurement (“Sharing”):</strong>{" "}
+                    Scripting Destiny <strong>never sells</strong> personal information, and{" "}
+                    <strong>never shares</strong> your birth details, voluntary life context notes,
+                    email address, or payment records. Optional Google Analytics 4 runs with{" "}
+                    <code>ad_storage</code>, <code>ad_user_data</code>, and{" "}
+                    <code>ad_personalization</code> permanently set to <code>denied</code>. If you
+                    affirmatively opt in to optional Ad Measurement cookies (
+                    <strong>Meta Pixel</strong>), standard page/conversion identifiers (
+                    <code>_fbp</code>, visited URL, order tier/value) may be classified as “sharing”
+                    for cross-context behavioral advertising under Cal. Civ. Code § 1798.140(ah). We
+                    never sell or share information of consumers under 16 years of age.
                   </li>
                   <li>
                     <strong>Sensitive Personal Information (SPI) &amp; Coarse Geolocation:</strong>{" "}
@@ -876,10 +909,18 @@ function PrivacyPage() {
                     marketing or train public AI models.
                   </li>
                   <li>
-                    <strong>Global Privacy Control (GPC) Signals:</strong> We honor browser-based
-                    Global Privacy Control (GPC) opt-out signals in compliance with 11 CCR § 7025;
-                    because we never sell or share personal information, all visitors automatically
-                    receive opt-out level protection by default.
+                    <strong>Right to Opt-Out of Sharing &amp; Global Privacy Control (GPC):</strong>{" "}
+                    You may decline or opt out of Meta Pixel ad measurement at any time via{" "}
+                    <button
+                      type="button"
+                      onClick={openCookieSettings}
+                      className="text-foreground underline underline-offset-2 hover:text-accent font-medium cursor-pointer"
+                    >
+                      Your Privacy Choices
+                    </button>{" "}
+                    in the site footer. In compliance with 11 CCR § 7025, whenever your browser
+                    broadcasts a <strong>Global Privacy Control (GPC)</strong> signal, Meta Pixel is{" "}
+                    <strong>automatically disabled</strong> with zero action required.
                   </li>
                 </ul>
               </div>
@@ -1066,7 +1107,7 @@ function PrivacyPage() {
               onClick={openCookieSettings}
               className="hover:text-foreground transition-colors cursor-pointer"
             >
-              {isZh ? "Cookie 设置" : "Cookie Settings"}
+              {isZh ? "隐私与 Cookie 设置" : "Your Privacy Choices"}
             </button>
           </div>
         </div>

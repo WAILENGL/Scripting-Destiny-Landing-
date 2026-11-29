@@ -813,7 +813,7 @@ function TermsPage() {
               onClick={openCookieSettings}
               className="hover:text-foreground transition-colors cursor-pointer"
             >
-              {isZh ? "Cookie 设置" : "Cookie Settings"}
+              {isZh ? "隐私与 Cookie 设置" : "Your Privacy Choices"}
             </button>
           </div>
         </div>
