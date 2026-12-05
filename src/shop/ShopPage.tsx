@@ -917,55 +917,94 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
         {/* Verified Security & Accepted Payment Methods Strip */}
         <div
           aria-label="Checkout security and accepted payment methods"
-          className="rounded-sm border border-border-main/80 bg-bg-panel/70 p-4 sm:p-5 space-y-4"
+          className="rounded-sm border border-border-main/80 bg-bg-panel/75 p-4 sm:p-5 space-y-4"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
             <div className="flex items-start gap-2.5">
               <Lock className="w-4 h-4 text-brand-gold shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <div className="font-semibold text-text-main">100% Secure Checkout</div>
-                <div className="text-[11px] text-text-dim leading-snug">256-bit SSL/TLS encrypted payment via Stripe</div>
+                <div className="text-[11px] text-text-dim leading-snug">256-bit SSL/TLS encrypted via Stripe</div>
               </div>
             </div>
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="w-4 h-4 text-brand-gold shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <div className="font-semibold text-text-main">PCI-DSS Level 1 Certified</div>
-                <div className="text-[11px] text-text-dim leading-snug">Card details are never stored on our servers</div>
+                <div className="text-[11px] text-text-dim leading-snug">Card details never touch our servers</div>
               </div>
             </div>
             <div className="flex items-start gap-2.5">
               <Check className="w-4 h-4 text-brand-gold shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <div className="font-semibold text-text-main">Delivery Guarantee</div>
-                <div className="text-[11px] text-text-dim leading-snug">Instant PDF delivery or 100% technical refund</div>
+                <div className="font-semibold text-text-main">48-Hr Free Typo Correction</div>
+                <div className="text-[11px] text-text-dim leading-snug">Wrong birth time or city? Free re-render</div>
               </div>
             </div>
             <div className="flex items-start gap-2.5">
               <Sparkles className="w-4 h-4 text-brand-gold shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <div className="font-semibold text-text-main">Private &amp; Confidential</div>
-                <div className="text-[11px] text-text-dim leading-snug">Birth data never sold or used for AI training</div>
+                <div className="font-semibold text-text-main">Delivery &amp; Privacy Guarantee</div>
+                <div className="text-[11px] text-text-dim leading-snug">Instant PDF delivery · Data never sold</div>
               </div>
             </div>
           </div>
 
-          <div className="pt-3 border-t border-border-main/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="inline-flex items-center gap-2 text-[11px] text-text-dim">
-              <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-              <span>
-                Guaranteed safe &amp; secure checkout · Powered by <strong className="text-text-main">Stripe</strong>
+          <div className="pt-3.5 border-t border-border-main/60 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="inline-flex items-center gap-2 text-xs text-text-ash">
+                <Lock className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+                <span>
+                  Guaranteed <strong className="text-text-main">safe &amp; secure</strong> checkout
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xs bg-[#2c3144] border border-[#3e455e] text-[11px] text-white/85">
+                <span>Powered by</span>
+                <strong className="font-bold tracking-tight text-white text-xs">stripe</strong>
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5" aria-label="Accepted payment methods">
-              {['VISA', 'Mastercard', 'AMEX', 'Apple Pay', 'Google Pay', 'Link'].map((method) => (
-                <span
-                  key={method}
-                  className="px-2.5 py-1 rounded-xs border border-border-main bg-bg-dark/90 text-[10px] font-bold tracking-wider text-text-ash"
-                >
-                  {method}
-                </span>
-              ))}
+
+            <div className="flex flex-wrap items-center gap-2" aria-label="Accepted payment methods">
+              {/* VISA */}
+              <span className="h-7 px-2.5 rounded-[4px] bg-white border border-black/10 inline-flex items-center justify-center shadow-xs" title="Visa">
+                <svg viewBox="0 0 48 16" className="h-3.5 w-auto" aria-label="Visa">
+                  <text x="2" y="13" fill="#1434CB" fontFamily="Arial, sans-serif" fontWeight="900" fontStyle="italic" fontSize="14" letterSpacing="-0.5">VISA</text>
+                </svg>
+              </span>
+              {/* Mastercard */}
+              <span className="h-7 px-2 rounded-[4px] bg-[#0a1628] border border-white/15 inline-flex items-center justify-center shadow-xs" title="Mastercard">
+                <svg viewBox="0 0 36 22" className="h-4 w-auto" aria-label="Mastercard">
+                  <circle cx="13" cy="11" r="8" fill="#EB001B" />
+                  <circle cx="23" cy="11" r="8" fill="#F79E1B" fillOpacity="0.92" />
+                </svg>
+              </span>
+              {/* American Express */}
+              <span className="h-7 px-2.5 rounded-[4px] bg-[#016FD0] border border-white/15 inline-flex items-center justify-center shadow-xs" title="American Express">
+                <svg viewBox="0 0 44 16" className="h-3.5 w-auto" aria-label="American Express">
+                  <text x="2" y="12.5" fill="#FFFFFF" fontFamily="Arial, sans-serif" fontWeight="900" fontSize="11.5" letterSpacing="0.4">AMEX</text>
+                </svg>
+              </span>
+              {/* Apple Pay */}
+              <span className="h-7 px-2.5 rounded-[4px] bg-white border border-black/10 inline-flex items-center justify-center shadow-xs text-[#111] font-semibold text-[11px] tracking-tight" title="Apple Pay">
+                 Pay
+              </span>
+              {/* Google Pay */}
+              <span className="h-7 px-2.5 rounded-[4px] bg-white border border-black/10 inline-flex items-center justify-center shadow-xs text-[11px] font-semibold tracking-tight" title="Google Pay">
+                <span className="text-[#4285F4] font-bold">G</span>
+                <span className="text-[#5F6368] ml-0.5">Pay</span>
+              </span>
+              {/* PayNow */}
+              <span className="h-7 px-2.5 rounded-[4px] bg-[#7C1A78] border border-white/15 inline-flex items-center justify-center shadow-xs text-white font-bold text-[10.5px] tracking-wide" title="PayNow (Singapore)">
+                PAYNOW
+              </span>
+              {/* GrabPay */}
+              <span className="h-7 px-2.5 rounded-[4px] bg-[#00B14F] border border-white/15 inline-flex items-center justify-center shadow-xs text-white font-bold text-[10.5px] tracking-tight" title="GrabPay">
+                GrabPay
+              </span>
+              {/* Link */}
+              <span className="h-7 px-2.5 rounded-[4px] bg-[#00D66F] border border-black/10 inline-flex items-center justify-center shadow-xs text-[#0B1F16] font-extrabold text-[11px] tracking-tight" title="Link 1-Click Checkout">
+                ▸ link
+              </span>
             </div>
           </div>
         </div>
