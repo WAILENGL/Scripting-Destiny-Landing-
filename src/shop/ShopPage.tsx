@@ -913,6 +913,62 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
             {error}
           </p>
         )}
+
+        {/* Verified Security & Accepted Payment Methods Strip */}
+        <div
+          aria-label="Checkout security and accepted payment methods"
+          className="rounded-sm border border-border-main/80 bg-bg-panel/70 p-4 sm:p-5 space-y-4"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+            <div className="flex items-start gap-2.5">
+              <Lock className="w-4 h-4 text-brand-gold shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <div className="font-semibold text-text-main">100% Secure Checkout</div>
+                <div className="text-[11px] text-text-dim leading-snug">256-bit SSL/TLS encrypted payment via Stripe</div>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-brand-gold shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <div className="font-semibold text-text-main">PCI-DSS Level 1 Certified</div>
+                <div className="text-[11px] text-text-dim leading-snug">Card details are never stored on our servers</div>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <Check className="w-4 h-4 text-brand-gold shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <div className="font-semibold text-text-main">Delivery Guarantee</div>
+                <div className="text-[11px] text-text-dim leading-snug">Instant PDF delivery or 100% technical refund</div>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <Sparkles className="w-4 h-4 text-brand-gold shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <div className="font-semibold text-text-main">Private &amp; Confidential</div>
+                <div className="text-[11px] text-text-dim leading-snug">Birth data never sold or used for AI training</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-border-main/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="inline-flex items-center gap-2 text-[11px] text-text-dim">
+              <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+              <span>
+                Guaranteed safe &amp; secure checkout · Powered by <strong className="text-text-main">Stripe</strong>
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5" aria-label="Accepted payment methods">
+              {['VISA', 'Mastercard', 'AMEX', 'Apple Pay', 'Google Pay', 'Link'].map((method) => (
+                <span
+                  key={method}
+                  className="px-2.5 py-1 rounded-xs border border-border-main bg-bg-dark/90 text-[10px] font-bold tracking-wider text-text-ash"
+                >
+                  {method}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* Birth Details / Confirmation Area (shown ONLY after an option is selected) */}
@@ -1146,9 +1202,11 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
 
               {/* Submit CTA */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
-                <div className="flex items-center gap-2 text-xs text-text-dim">
-                  <Lock className="w-3.5 h-3.5 text-brand-gold shrink-0" aria-hidden="true" />
-                  <span>Encrypted payment processed in USD via Stripe. No account required.</span>
+                <div className="flex items-start gap-2 text-xs text-text-dim">
+                  <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    <strong className="text-text-ash">100% Secure 256-bit SSL Checkout</strong> via Stripe (USD) · Visa, Mastercard, Amex, Apple Pay &amp; Google Pay. No account required.
+                  </span>
                 </div>
 
                 <button
@@ -1656,9 +1714,11 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
 
             {/* Submit CTA */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
-              <div className="flex items-center gap-2 text-xs text-text-dim">
-                <Lock className="w-3.5 h-3.5 text-brand-gold shrink-0" aria-hidden="true" />
-                <span>Encrypted payment processed in USD via Stripe. No account required.</span>
+              <div className="flex items-start gap-2 text-xs text-text-dim">
+                <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  <strong className="text-text-ash">100% Secure 256-bit SSL Checkout</strong> via Stripe (USD) · Visa, Mastercard, Amex, Apple Pay &amp; Google Pay. No account required.
+                </span>
               </div>
 
               {checkoutEnabled ? (
