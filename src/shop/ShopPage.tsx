@@ -93,13 +93,13 @@ const TIER_META: Record<PaidTier, { badge?: string; delivery: string; idealFor: 
     idealFor: 'Best for understanding your core wiring, elemental balance, and 10-year luck cycles.'
   },
   premium: {
-    badge: 'Most Popular · 70% Off',
+    badge: 'Most Popular · 20% Off',
     shortLabel: 'Full',
     delivery: 'Instant download · Emailed within minutes (typically 2–5 mins)',
     idealFor: 'Best for career pivots, relationship clarity, and 3-year strategic timing.'
   },
   consult: {
-    badge: '1-on-1 Advisory · Save $139',
+    badge: '1-on-1 Advisory · Save $40',
     shortLabel: '7-Day Consult',
     delivery: 'Full PDF within minutes · Personally audited review & bespoke analysis by Blake Leung within 10 business days (7 Business Days back-and-forth; Mon–Fri, weekends excluded)',
     idealFor: 'Best for major life decisions and direct, unhurried back-and-forth across any timezone.'
@@ -560,9 +560,9 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
     <main className="w-full max-w-[1160px] mx-auto px-1 sm:px-2 pb-10 space-y-8 sm:space-y-10">
       {/* Editorial Hero */}
       <section className="text-center space-y-4 pt-2 sm:pt-5">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-red-500/50 bg-red-950/40 text-xs font-bold uppercase tracking-[0.16em] text-red-200 shadow-sm">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-brand-gold/50 bg-brand-gold/10 text-xs font-bold uppercase tracking-[0.16em] text-brand-gold shadow-sm">
           <Sparkles className="w-3.5 h-3.5 text-brand-gold animate-pulse" aria-hidden="true" />
-          <span>Black Friday Weekend Launch · 70% Off All Readings (USD)</span>
+          <span>Holiday Season Sale · 20% Off All Readings (USD)</span>
         </div>
         <h1 className="font-display text-3xl sm:text-5xl font-light text-text-main tracking-tight normal-case border-0 pb-0 mt-0 max-w-none leading-[1.12]">
           Commission Your Destiny Blueprint
@@ -572,14 +572,14 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
           keepsake PDF straight to your inbox within minutes.
         </p>
 
-        {/* 70% Never This Low Again Callout Box */}
-        <div className="max-w-xl mx-auto p-3.5 rounded-sm border border-red-500/60 bg-gradient-to-r from-red-950/50 via-bg-panel to-red-950/50 text-center space-y-1 shadow-xl">
-          <div className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-red-300">
+        {/* Holiday Season 20% Off Callout Box */}
+        <div className="max-w-xl mx-auto p-3.5 rounded-sm border border-brand-gold/50 bg-gradient-to-r from-brand-gold/10 via-bg-panel to-brand-gold/10 text-center space-y-1 shadow-xl">
+          <div className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-brand-gold">
             <Sparkles className="w-3.5 h-3.5 text-brand-gold" aria-hidden="true" />
-            <span>Black Friday Weekend Special · Strictly Limited</span>
+            <span>Holiday Season Special · Limited Time</span>
           </div>
           <p className="text-xs sm:text-sm text-text-main font-medium leading-relaxed">
-            All readings are <strong>70% off for our Black Friday Launch Weekend</strong>. <strong className="text-brand-gold underline decoration-brand-gold/60">Full readings and consultations will never be priced this low again.</strong>
+            Enjoy <strong>20% off all readings and 1-on-1 consultations</strong> for the holiday season. <strong className="text-brand-gold underline decoration-brand-gold/60">Enter the new year with clear timing and a personal strategy blueprint.</strong>
           </p>
         </div>
 
@@ -726,8 +726,8 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1 text-xs text-text-dim">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-text-main">Step 1: Choose Your Reading Tier</span>
-            <span className="px-2 py-0.5 rounded-xs bg-red-950/70 border border-red-500/40 text-[10px] font-bold text-red-300 uppercase tracking-wider">
-              70% Off Weekend Launch
+            <span className="px-2 py-0.5 rounded-xs bg-brand-gold/15 border border-brand-gold/40 text-[10px] font-bold text-brand-gold uppercase tracking-wider">
+              20% Off Holiday Sale
             </span>
           </div>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-border-main bg-bg-panel/70 text-[11px] text-text-ash self-start sm:self-auto">
@@ -821,8 +821,8 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                             {formatMoney(ORIGINAL_PRICES_CENTS[tier], prices.currency)}
                           </s>
                         )}
-                        <span className="px-1.5 py-0.5 rounded-xs bg-red-950/60 border border-red-500/40 text-[10px] font-bold text-red-300 uppercase tracking-wider">
-                          Black Friday
+                        <span className="px-1.5 py-0.5 rounded-xs bg-brand-gold/15 border border-brand-gold/40 text-[10px] font-bold text-brand-gold uppercase tracking-wider">
+                          Holiday Sale
                         </span>
                       </>
                     );

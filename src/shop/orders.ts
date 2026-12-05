@@ -169,7 +169,7 @@ export function getPrices(): Promise<Prices | null> {
           currency: d.currency,
           standard: d.standard,
           premium: d.premium,
-          consult: typeof d?.consult === 'number' ? d.consult : 5999
+          consult: typeof d?.consult === 'number' ? d.consult : 15900
         };
       }
       throw new Error('prices unavailable');
