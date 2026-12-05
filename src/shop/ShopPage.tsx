@@ -723,17 +723,52 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
 
       {/* Paid Reading Cards (Hero Focus: 3-tier Good / Better / Best anchoring) */}
       <section aria-label="Choose your reading" className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1 text-xs text-text-dim">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 px-1 text-xs text-text-dim">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-text-main">Step 1: Choose Your Reading Tier</span>
             <span className="px-2 py-0.5 rounded-xs bg-brand-gold/15 border border-brand-gold/40 text-[10px] font-bold text-brand-gold uppercase tracking-wider">
               20% Off Holiday Sale
             </span>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-border-main bg-bg-panel/70 text-[11px] text-text-ash self-start sm:self-auto">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-            All prices in USD (Billed internationally via Stripe)
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5" aria-label="Guaranteed safe checkout and accepted payment methods">
+            <span className="h-6 px-2 rounded-[4px] bg-[#2c3144] border border-[#3e455e] inline-flex items-center gap-1 text-[10px] text-white/85">
+              <Lock className="w-3 h-3 text-emerald-400 shrink-0" aria-hidden="true" />
+              <span>Powered by</span>
+              <strong className="font-bold tracking-tight text-white text-[11px]">stripe</strong>
+            </span>
+            <span className="h-6 px-2 rounded-[4px] bg-white border border-black/10 inline-flex items-center justify-center shadow-xs" title="Visa">
+              <svg viewBox="0 0 48 16" className="h-3 w-auto" aria-label="Visa">
+                <text x="2" y="13" fill="#1434CB" fontFamily="Arial, sans-serif" fontWeight="900" fontStyle="italic" fontSize="14" letterSpacing="-0.5">VISA</text>
+              </svg>
+            </span>
+            <span className="h-6 px-1.5 rounded-[4px] bg-[#0a1628] border border-white/15 inline-flex items-center justify-center shadow-xs" title="Mastercard">
+              <svg viewBox="0 0 36 22" className="h-3.5 w-auto" aria-label="Mastercard">
+                <circle cx="13" cy="11" r="8" fill="#EB001B" />
+                <circle cx="23" cy="11" r="8" fill="#F79E1B" fillOpacity="0.92" />
+              </svg>
+            </span>
+            <span className="h-6 px-2 rounded-[4px] bg-[#016FD0] border border-white/15 inline-flex items-center justify-center shadow-xs" title="American Express">
+              <svg viewBox="0 0 44 16" className="h-3 w-auto" aria-label="American Express">
+                <text x="2" y="12.5" fill="#FFFFFF" fontFamily="Arial, sans-serif" fontWeight="900" fontSize="11.5" letterSpacing="0.4">AMEX</text>
+              </svg>
+            </span>
+            <span className="h-6 px-2 rounded-[4px] bg-white border border-black/10 inline-flex items-center justify-center shadow-xs text-[#111] font-semibold text-[10px] tracking-tight" title="Apple Pay">
+               Pay
+            </span>
+            <span className="h-6 px-2 rounded-[4px] bg-white border border-black/10 inline-flex items-center justify-center shadow-xs text-[10px] font-semibold tracking-tight" title="Google Pay">
+              <span className="text-[#4285F4] font-bold">G</span>
+              <span className="text-[#5F6368] ml-0.5">Pay</span>
+            </span>
+            <span className="h-6 px-2 rounded-[4px] bg-[#7C1A78] border border-white/15 inline-flex items-center justify-center shadow-xs text-white font-bold text-[9.5px] tracking-wide" title="PayNow (Singapore)">
+              PAYNOW
+            </span>
+            <span className="h-6 px-2 rounded-[4px] bg-[#00B14F] border border-white/15 inline-flex items-center justify-center shadow-xs text-white font-bold text-[9.5px] tracking-tight" title="GrabPay">
+              GrabPay
+            </span>
+            <span className="h-6 px-2 rounded-[4px] bg-[#00D66F] border border-black/10 inline-flex items-center justify-center shadow-xs text-[#0B1F16] font-extrabold text-[10px] tracking-tight" title="Link 1-Click Checkout">
+              ▸ link
+            </span>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 items-stretch">
@@ -947,64 +982,6 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                 <div className="font-semibold text-text-main">Delivery &amp; Privacy Guarantee</div>
                 <div className="text-[11px] text-text-dim leading-snug">Instant PDF delivery · Data never sold</div>
               </div>
-            </div>
-          </div>
-
-          <div className="pt-3.5 border-t border-border-main/60 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="inline-flex items-center gap-2 text-xs text-text-ash">
-                <Lock className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
-                <span>
-                  Guaranteed <strong className="text-text-main">safe &amp; secure</strong> checkout
-                </span>
-              </div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xs bg-[#2c3144] border border-[#3e455e] text-[11px] text-white/85">
-                <span>Powered by</span>
-                <strong className="font-bold tracking-tight text-white text-xs">stripe</strong>
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2" aria-label="Accepted payment methods">
-              {/* VISA */}
-              <span className="h-7 px-2.5 rounded-[4px] bg-white border border-black/10 inline-flex items-center justify-center shadow-xs" title="Visa">
-                <svg viewBox="0 0 48 16" className="h-3.5 w-auto" aria-label="Visa">
-                  <text x="2" y="13" fill="#1434CB" fontFamily="Arial, sans-serif" fontWeight="900" fontStyle="italic" fontSize="14" letterSpacing="-0.5">VISA</text>
-                </svg>
-              </span>
-              {/* Mastercard */}
-              <span className="h-7 px-2 rounded-[4px] bg-[#0a1628] border border-white/15 inline-flex items-center justify-center shadow-xs" title="Mastercard">
-                <svg viewBox="0 0 36 22" className="h-4 w-auto" aria-label="Mastercard">
-                  <circle cx="13" cy="11" r="8" fill="#EB001B" />
-                  <circle cx="23" cy="11" r="8" fill="#F79E1B" fillOpacity="0.92" />
-                </svg>
-              </span>
-              {/* American Express */}
-              <span className="h-7 px-2.5 rounded-[4px] bg-[#016FD0] border border-white/15 inline-flex items-center justify-center shadow-xs" title="American Express">
-                <svg viewBox="0 0 44 16" className="h-3.5 w-auto" aria-label="American Express">
-                  <text x="2" y="12.5" fill="#FFFFFF" fontFamily="Arial, sans-serif" fontWeight="900" fontSize="11.5" letterSpacing="0.4">AMEX</text>
-                </svg>
-              </span>
-              {/* Apple Pay */}
-              <span className="h-7 px-2.5 rounded-[4px] bg-white border border-black/10 inline-flex items-center justify-center shadow-xs text-[#111] font-semibold text-[11px] tracking-tight" title="Apple Pay">
-                 Pay
-              </span>
-              {/* Google Pay */}
-              <span className="h-7 px-2.5 rounded-[4px] bg-white border border-black/10 inline-flex items-center justify-center shadow-xs text-[11px] font-semibold tracking-tight" title="Google Pay">
-                <span className="text-[#4285F4] font-bold">G</span>
-                <span className="text-[#5F6368] ml-0.5">Pay</span>
-              </span>
-              {/* PayNow */}
-              <span className="h-7 px-2.5 rounded-[4px] bg-[#7C1A78] border border-white/15 inline-flex items-center justify-center shadow-xs text-white font-bold text-[10.5px] tracking-wide" title="PayNow (Singapore)">
-                PAYNOW
-              </span>
-              {/* GrabPay */}
-              <span className="h-7 px-2.5 rounded-[4px] bg-[#00B14F] border border-white/15 inline-flex items-center justify-center shadow-xs text-white font-bold text-[10.5px] tracking-tight" title="GrabPay">
-                GrabPay
-              </span>
-              {/* Link */}
-              <span className="h-7 px-2.5 rounded-[4px] bg-[#00D66F] border border-black/10 inline-flex items-center justify-center shadow-xs text-[#0B1F16] font-extrabold text-[11px] tracking-tight" title="Link 1-Click Checkout">
-                ▸ link
-              </span>
             </div>
           </div>
         </div>
