@@ -142,6 +142,8 @@ export const translations = {
       elements: "Elements",
       faq: "FAQ",
       blog: "Blog",
+      readingsAndConsults: "Readings & Consults",
+      readingsShort: "Readings",
       tryItFree: "Try it free",
     },
     hero: {
@@ -331,6 +333,8 @@ export const translations = {
       elements: "五行要素",
       faq: "常见问题",
       blog: "深度博客",
+      readingsAndConsults: "命理报告与咨询",
+      readingsShort: "报告咨询",
       tryItFree: "免费排盘",
     },
     hero: {

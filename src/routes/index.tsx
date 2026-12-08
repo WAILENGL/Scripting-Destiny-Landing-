@@ -117,10 +117,23 @@ function Index() {
               >
                 {t.nav.blog}
               </a>
+              <Link
+                to="/shop"
+                className="text-accent font-medium hover:text-foreground transition-colors"
+              >
+                {t.nav.readingsAndConsults}
+              </Link>
             </nav>
             <div className="flex items-center gap-1.5 sm:gap-3 2xl:gap-4 shrink-0">
               <LanguageToggle />
               <ThemeToggle />
+              <Link
+                to="/shop"
+                className="md:hidden rounded-full border border-accent/45 bg-accent/10 px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs sm:text-sm font-medium text-accent transition hover:bg-accent/20 shadow-sm whitespace-nowrap"
+              >
+                <span className="sm:hidden">{t.nav.readingsShort}</span>
+                <span className="hidden sm:inline">{t.nav.readingsAndConsults}</span>
+              </Link>
               <a
                 href="#try"
                 className="rounded-full border border-foreground/40 px-3 py-1 sm:px-3.5 sm:py-1.5 2xl:px-5 2xl:py-2 text-xs sm:text-sm 2xl:text-base font-medium transition hover:bg-foreground hover:text-background shadow-sm whitespace-nowrap"
