@@ -351,32 +351,66 @@ function SurveyPage() {
 
   return (
     <div className="min-h-screen flex flex-col justify-between bg-background text-foreground selection:bg-accent/30 overflow-x-clip">
-      {/* Top Header */}
-      <header className="site-container flex items-center justify-between gap-2 py-4 sm:py-6">
-        <Link
-          to="/"
-          aria-label="Scripting Destiny home"
-          className="block shrink-0 transition-opacity hover:opacity-90"
-        >
-          <img
-            src={logo}
-            alt="Scripting Destiny"
-            width={138}
-            height={36}
-            className="brand-logo h-7 sm:h-9 2xl:h-13 w-auto max-h-8 sm:max-h-9 object-contain transition-all"
-          />
-        </Link>
-        <div className="flex items-center gap-1.5 sm:gap-3 2xl:gap-4 shrink-0">
-          <LanguageToggle />
-          <ThemeToggle />
+      {/* Sticky Top Navigation Header */}
+      <header className="sticky top-0 z-50 w-full backdrop-blur-md bg-background/85 border-b border-border/30 transition-colors duration-300">
+        <div className="site-container flex items-center justify-between gap-2 py-3.5 sm:py-4 2xl:py-5">
           <Link
             to="/"
-            className="inline-flex items-center gap-1 sm:gap-1.5 rounded-full border border-foreground/20 px-2.5 py-1.5 sm:px-3.5 sm:py-1.5 2xl:px-5 2xl:py-2 text-xs sm:text-sm 2xl:text-base font-medium transition hover:border-foreground hover:bg-foreground hover:text-background shrink-0 whitespace-nowrap"
+            aria-label="Scripting Destiny home"
+            className="block shrink-0 transition-opacity hover:opacity-90"
           >
-            <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
-            <span className="hidden sm:inline">{t.survey.backHome}</span>
-            <span className="sm:hidden">{isZh ? "首页" : "Home"}</span>
+            <img
+              src={logo}
+              alt="Scripting Destiny"
+              width={138}
+              height={36}
+              className="brand-logo h-8 sm:h-10 2xl:h-13 w-auto object-contain transition-all"
+            />
           </Link>
+          <nav className="hidden gap-8 2xl:gap-12 3xl:gap-16 text-sm 2xl:text-base text-muted-foreground md:flex">
+            <a href="/?scroll=how" className="hover:text-foreground transition-colors">
+              {t.nav.howItWorks}
+            </a>
+            <a href="/?scroll=elements" className="hover:text-foreground transition-colors">
+              {t.nav.elements}
+            </a>
+            <a href="/?scroll=faq" className="hover:text-foreground transition-colors">
+              {t.nav.faq}
+            </a>
+            <a
+              href="https://blog.scriptingdestiny.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-foreground transition-colors"
+            >
+              {t.nav.blog}
+            </a>
+            <Link
+              to="/shop"
+              className="text-accent font-medium hover:text-foreground transition-colors"
+            >
+              {t.nav.readingsAndConsults}
+            </Link>
+          </nav>
+          <div className="flex items-center gap-1.5 sm:gap-3 2xl:gap-4 shrink-0">
+            <LanguageToggle />
+            <ThemeToggle />
+            <Link
+              to="/shop"
+              className="md:hidden rounded-full border border-accent/45 bg-accent/10 px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs sm:text-sm font-medium text-accent transition hover:bg-accent/20 shadow-sm whitespace-nowrap"
+            >
+              <span className="sm:hidden">{t.nav.readingsShort}</span>
+              <span className="hidden sm:inline">{t.nav.readingsAndConsults}</span>
+            </Link>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1 sm:gap-1.5 rounded-full border border-foreground/20 px-2.5 py-1.5 sm:px-3.5 sm:py-1.5 2xl:px-5 2xl:py-2 text-xs sm:text-sm 2xl:text-base font-medium transition hover:border-foreground hover:bg-foreground hover:text-background shrink-0 whitespace-nowrap"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline">{t.survey.backHome}</span>
+              <span className="sm:hidden">{isZh ? "首页" : "Home"}</span>
+            </Link>
+          </div>
         </div>
       </header>
 
