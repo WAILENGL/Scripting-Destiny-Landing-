@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { LanguageToggle } from "@/components/site/LanguageToggle";
 import { useLanguage } from "@/hooks/useLanguage";
 import { BREVO_CONFIG } from "@/config/newsletter";
+import { trackSurveySubmission } from "@/lib/analytics";
 
 declare global {
   interface Window {
@@ -97,8 +98,10 @@ interface TallyField {
 }
 
 interface TallySubmitPayload {
-  formId: string;
-  fields: TallyField[];
+  id?: string;
+  respondentId?: string;
+  formId?: string;
+  fields?: TallyField[];
 }
 
 type BrevoState = "idle" | "saving" | "saved" | "error";
@@ -220,6 +223,12 @@ function SurveyPage() {
   // Listen for Tally form submission via postMessage
   useEffect(() => {
     const handler = async (e: MessageEvent) => {
+      const isTallyOrigin =
+        e.origin === "https://tally.so" || /^https:\/\/[a-z0-9-]+\.tally\.so$/i.test(e.origin);
+      if (e.origin && !isTallyOrigin && e.origin !== window.location.origin) {
+        return;
+      }
+
       let data: { event?: string; payload?: TallySubmitPayload } | null = null;
 
       try {
@@ -231,6 +240,12 @@ function SurveyPage() {
       if (!data || data.event !== "Tally.FormSubmitted") return;
 
       const payload = data.payload;
+      trackSurveySubmission({
+        formId: payload?.formId || activeFormId,
+        language: isZh ? "zh" : "en",
+        submissionId: payload?.id || payload?.respondentId,
+      });
+
       if (!payload) return;
 
       const fields = payload.fields ?? [];
@@ -347,7 +362,7 @@ function SurveyPage() {
     return () => {
       window.removeEventListener("message", handler);
     };
-  }, [isZh]);
+  }, [isZh, activeFormId]);
 
   return (
     <div className="min-h-screen flex flex-col justify-between bg-background text-foreground selection:bg-accent/30 overflow-x-clip">

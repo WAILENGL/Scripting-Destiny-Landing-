@@ -12,11 +12,13 @@ import {
   trackEvent,
   trackInitiateCheckout,
   trackPurchase,
+  trackSurveySubmission,
 } from "@/lib/analytics";
 
 describe("GDPR Cookie Consent, Google Consent Mode v2 & Meta Pixel", () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     window.gtag = vi.fn();
     delete window.fbq;
     delete window._fbq;
@@ -28,6 +30,7 @@ describe("GDPR Cookie Consent, Google Consent Mode v2 & Meta Pixel", () => {
 
   afterEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     delete window.gtag;
     delete window.fbq;
     delete window._fbq;
@@ -143,5 +146,41 @@ describe("GDPR Cookie Consent, Google Consent Mode v2 & Meta Pixel", () => {
     expect(listener).toHaveBeenCalledTimes(1);
 
     window.removeEventListener(COOKIE_SETTINGS_EVENT, listener);
+  });
+
+  it("fires Meta Pixel Lead and GA4 generate_lead on Tally survey submission with deduplication", () => {
+    const mockFbq = vi.fn();
+    window.fbq = mockFbq;
+
+    // Blocked before consent
+    trackSurveySubmission({ formId: "Ge6Deo", language: "en", submissionId: "sub-0" });
+    expect(mockFbq).not.toHaveBeenCalled();
+    expect(window.gtag).not.toHaveBeenCalled();
+
+    setCookiePreferences({ analytics: true, marketing: true });
+
+    trackSurveySubmission({ formId: "Ge6Deo", language: "en", submissionId: "sub-1" });
+    // Duplicate submissionId should be ignored
+    trackSurveySubmission({ formId: "Ge6Deo", language: "en", submissionId: "sub-1" });
+
+    const leadCalls = mockFbq.mock.calls.filter((c) => c[0] === "track" && c[1] === "Lead");
+    expect(leadCalls).toHaveLength(1);
+    expect(leadCalls[0]?.[2]).toEqual({
+      content_name: "life_clarity_survey",
+      content_category: "survey",
+      form_id: "Ge6Deo",
+      language: "en",
+    });
+
+    expect(window.gtag).toHaveBeenCalledWith(
+      "event",
+      "generate_lead",
+      expect.objectContaining({
+        event_label: "survey",
+        method: "tally_survey",
+        form_id: "Ge6Deo",
+        language: "en",
+      }),
+    );
   });
 });

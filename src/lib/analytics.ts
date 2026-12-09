@@ -24,6 +24,7 @@ export const COOKIE_SETTINGS_EVENT = "sd-open-cookie-settings";
 export const COOKIE_CONSENT_CHANGE_EVENT = "sd-cookie-consent-change";
 
 const TRACKED_PURCHASES_KEY = "sd-tracked-purchases";
+const TRACKED_SURVEYS_KEY = "sd-tracked-surveys";
 
 export type CookieConsentChoice = "granted" | "denied";
 
@@ -280,6 +281,44 @@ export function trackLead(source: "calculator" | "landing_footer", withSubstack:
   trackMetaEvent("Lead", {
     content_name: source,
     content_category: "waitlist",
+  });
+}
+
+/**
+ * Tracks a completed Tally survey submission on /survey across GA4 and Meta Pixel (Lead).
+ * Deduplicates per submissionId so duplicate postMessage deliveries never double-count.
+ * Strictly excludes PII, birth details, and survey response contents.
+ */
+export function trackSurveySubmission(opts: {
+  formId: string;
+  language: "en" | "zh";
+  submissionId?: string | undefined;
+}): void {
+  if (typeof window === "undefined") return;
+  if (opts.submissionId) {
+    try {
+      const raw = sessionStorage.getItem(TRACKED_SURVEYS_KEY);
+      const seen: string[] = raw ? JSON.parse(raw) : [];
+      if (seen.includes(opts.submissionId)) return;
+      seen.push(opts.submissionId);
+      sessionStorage.setItem(TRACKED_SURVEYS_KEY, JSON.stringify(seen.slice(-20)));
+    } catch {
+      // Proceed even if storage is unavailable
+    }
+  }
+
+  trackEvent("generate_lead", {
+    event_category: "lead",
+    event_label: "survey",
+    method: "tally_survey",
+    form_id: opts.formId,
+    language: opts.language,
+  });
+  trackMetaEvent("Lead", {
+    content_name: "life_clarity_survey",
+    content_category: "survey",
+    form_id: opts.formId,
+    language: opts.language,
   });
 }
 
