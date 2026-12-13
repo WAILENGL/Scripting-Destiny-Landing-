@@ -636,6 +636,17 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
               <p className="text-xs text-text-dim">
                 Report will be sent to <span className="text-text-ash">{savedIntake.email}</span>
               </p>
+              {!savedIntake.customer?.hasAccount && (
+                <p className="text-xs text-brand-gold/90 pt-0.5">
+                  Want unlimited anytime downloads &amp; member credits?{' '}
+                  <a
+                    href={`/account?intake=${encodeURIComponent(savedIntake.intakeId)}`}
+                    className="underline font-semibold hover:text-brand-gold"
+                  >
+                    Claim your free account →
+                  </a>
+                </p>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {dayMasterInfo && (

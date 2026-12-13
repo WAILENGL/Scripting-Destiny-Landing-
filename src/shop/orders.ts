@@ -339,6 +339,7 @@ export interface OrderInfo {
   createdAt?: string;
   /** True once the paid reading was emailed */
   emailSent?: boolean;
+  downloadToken?: string;
 }
 
 export interface CustomerLoyalty {
@@ -346,6 +347,8 @@ export interface CustomerLoyalty {
   paidOrderCount: number;
   ownedTiersAllCharts: string[];
   loyaltyDiscountCents: number;
+  hasAccount?: boolean;
+  hasPassword?: boolean;
 }
 
 export interface IntakeDetails {
@@ -412,9 +415,138 @@ export async function getOrderStatus(intakeId: string): Promise<OrderInfo[]> {
   return (await getOrderSummary(intakeId)).orders;
 }
 
-export const freePdfUrl = (intakeId: string) => `https://app.scriptingdestiny.com/api/orders/${encodeURIComponent(intakeId)}/free.pdf`;
-export const paidPdfUrl = (intakeId: string, tier?: PaidTier) =>
-  `https://app.scriptingdestiny.com/api/orders/${encodeURIComponent(intakeId)}/report.pdf${tier ? `?tier=${tier}` : ''}`;
+export const freePdfUrl = (intakeId: string, token?: string) =>
+  `https://app.scriptingdestiny.com/api/orders/${encodeURIComponent(intakeId)}/free.pdf${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+export const paidPdfUrl = (intakeId: string, tier?: PaidTier, token?: string) => {
+  const q = new URLSearchParams();
+  if (tier) q.set('tier', tier);
+  if (token) q.set('token', token);
+  const qs = q.toString();
+  return `https://app.scriptingdestiny.com/api/orders/${encodeURIComponent(intakeId)}/report.pdf${qs ? `?${qs}` : ''}`;
+};
+
+// ---------- Customer Account Portal API ----------
+const ACCOUNT_SESSION_KEY = 'sd_customer_session';
+
+export function rememberCustomerSession(token: string) {
+  try {
+    localStorage.setItem(ACCOUNT_SESSION_KEY, token);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function recallCustomerSession(): string | null {
+  try {
+    return localStorage.getItem(ACCOUNT_SESSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function clearCustomerSession() {
+  try {
+    localStorage.removeItem(ACCOUNT_SESSION_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+export interface CustomerPortalData {
+  email: string;
+  name: string;
+  hasAccount: boolean;
+  hasPassword: boolean;
+  banned: boolean;
+  loyalty: CustomerLoyalty;
+  latestIntakeId: string | null;
+  savedChart: ReportDetails | null;
+  reports: Array<{
+    kind: 'free' | 'paid';
+    id: string;
+    orderKey?: string;
+    tier: 'free' | PaidTier;
+    name?: string;
+    createdAt: string;
+    downloadPath: string;
+  }>;
+  orders: Array<{
+    key: string;
+    intakeId: string;
+    tier: PaidTier;
+    status: OrderStatus;
+    amountCents?: number;
+    currency: string;
+    createdAt: string;
+  }>;
+}
+
+export async function requestAccountCode(email: string, intakeId?: string): Promise<{ sent: boolean; email: string }> {
+  const res = await fetch('https://app.scriptingdestiny.com/api/account/request-code', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, ...(intakeId ? { intakeId } : {}) }),
+  });
+  if (!res.ok) throw await readError(res, 'Could not send verification code.');
+  return res.json();
+}
+
+export async function verifyAccountCode(
+  email: string,
+  code: string,
+  intakeId?: string,
+): Promise<{ token: string; email: string; hasPassword: boolean }> {
+  const res = await fetch('https://app.scriptingdestiny.com/api/account/verify-code', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, code, ...(intakeId ? { intakeId } : {}) }),
+  });
+  if (!res.ok) throw await readError(res, 'Invalid or expired verification code.');
+  const data = await res.json();
+  rememberCustomerSession(data.token);
+  return data;
+}
+
+export async function loginCustomerPassword(
+  email: string,
+  password: string,
+): Promise<{ token: string; email: string; hasPassword: boolean }> {
+  const res = await fetch('https://app.scriptingdestiny.com/api/account/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) throw await readError(res, 'Invalid email or password.');
+  const data = await res.json();
+  rememberCustomerSession(data.token);
+  return data;
+}
+
+export async function setCustomerPassword(token: string, password: string): Promise<{ ok: boolean; hasPassword: boolean }> {
+  const res = await fetch('https://app.scriptingdestiny.com/api/account/set-password', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ password }),
+  });
+  if (!res.ok) throw await readError(res, 'Could not update password.');
+  return res.json();
+}
+
+export async function getCustomerPortal(token: string): Promise<CustomerPortalData> {
+  const res = await fetch('https://app.scriptingdestiny.com/api/account/me', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw await readError(res, 'Session expired. Please sign in again.');
+  return res.json();
+}
+
+export function accountReportDownloadUrl(downloadPath: string, token: string): string {
+  const sep = downloadPath.includes('?') ? '&' : '?';
+  return `https://app.scriptingdestiny.com${downloadPath}${sep}session=${encodeURIComponent(token)}`;
+}
 
 /**
  * Reads ?checkout=success|cancelled&intake=<id> left by Stripe's redirect, keeps the id in sessionStorage,

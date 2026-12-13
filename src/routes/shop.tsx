@@ -64,6 +64,13 @@ function ShopRoutePage() {
 
           <div className="flex items-center gap-3 sm:gap-4">
             <Link
+              to="/account"
+              search={intake ? { intake } : {}}
+              className="text-xs font-medium text-text-dim hover:text-brand-gold transition-colors"
+            >
+              My Account
+            </Link>
+            <Link
               to="/survey"
               className="hidden sm:inline-block text-xs font-medium text-text-dim hover:text-brand-gold transition-colors"
             >

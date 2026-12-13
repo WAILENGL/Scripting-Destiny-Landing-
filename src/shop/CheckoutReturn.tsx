@@ -22,7 +22,7 @@ const SLOW_POLL_MS = 30_000;
 type View =
   | { kind: 'waiting' }
   | { kind: 'generating'; tier: PaidTier }
-  | { kind: 'ready'; tier: PaidTier; emailSent: boolean }
+  | { kind: 'ready'; tier: PaidTier; emailSent: boolean; downloadToken?: string }
   | { kind: 'delayed' }
   | { kind: 'refunded' }
   | { kind: 'no-order' }
@@ -99,7 +99,7 @@ export function CheckoutReturn({ outcome, intakeId, onClose }: CheckoutReturnPro
                 });
               });
           }
-          if (paid.status === 'ready') { clearCheckout(); setView({ kind: 'ready', tier, emailSent: paid.emailSent }); return; }
+          if (paid.status === 'ready') { clearCheckout(); setView({ kind: 'ready', tier, emailSent: Boolean(paid.emailSent), downloadToken: paid.downloadToken }); return; }
           if (paid.status === 'refunded') { clearCheckout(); setView({ kind: 'refunded' }); return; }
           if (paid.status === 'failed') { clearCheckout(); setView({ kind: 'delayed' }); return; }
           setView({ kind: 'generating', tier });
@@ -170,7 +170,7 @@ export function CheckoutReturn({ outcome, intakeId, onClose }: CheckoutReturnPro
               </span>
             </p>
             <a
-              href={paidPdfUrl(intakeId, view.tier)}
+              href={paidPdfUrl(intakeId, view.tier, view.downloadToken)}
               className="inline-flex items-center gap-2 min-h-[48px] px-5 rounded-sm bg-brand-gold text-bg-dark font-semibold hover:brightness-105"
             >
               <Download className="w-4 h-4" aria-hidden="true" />
