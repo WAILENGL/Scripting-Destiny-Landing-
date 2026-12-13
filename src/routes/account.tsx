@@ -548,6 +548,31 @@ function AccountPortalPage() {
           </div>
         )}
       </main>
+
+      <footer className="border-t border-border-main/70 py-6 px-4 sm:px-6 text-center">
+        <div className="max-w-4xl mx-auto space-y-2">
+          <p className="text-xs text-text-dim">
+            Need assistance with your account, reports, or have feedback to share? Contact our team at{" "}
+            <a
+              href="mailto:support@scriptingdestiny.com"
+              className="text-brand-gold hover:underline font-medium"
+            >
+              support@scriptingdestiny.com
+            </a>
+            .
+          </p>
+          <p className="text-[11px] text-text-dim/80">
+            Reports are provided for reflective and personal planning purposes only.{" "}
+            <Link to="/terms" className="hover:text-brand-gold underline underline-offset-2">
+              Terms of Service
+            </Link>{" "}
+            ·{" "}
+            <Link to="/privacy" className="hover:text-brand-gold underline underline-offset-2">
+              Privacy Policy
+            </Link>
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }
