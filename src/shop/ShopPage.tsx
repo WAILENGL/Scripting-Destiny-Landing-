@@ -410,6 +410,10 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
   };
 
   const upgradeCreditCents = usingSavedIntake ? Math.max(0, savedIntake?.upgradeCreditCents || 0) : 0;
+  const loyaltyDiscountCents =
+    savedIntake?.customer?.isReturning && !activeDiscount
+      ? Math.max(0, savedIntake.customer.loyaltyDiscountCents || 0)
+      : 0;
 
   const netTierPricing = (tier: PaidTier) => {
     if (!prices) return null;
@@ -418,7 +422,11 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
       usingSavedIntake &&
       (ownsConsult || (tier !== 'consult' && ownsPremium) || (tier === 'standard' && ownsStandard));
     const credit = !alreadyOwned && upgradeCreditCents > 0 ? Math.min(upgradeCreditCents, Math.max(0, baseCents - 50)) : 0;
-    return { baseCents, credit, netCents: Math.max(0, baseCents - credit) };
+    const loyalty =
+      !alreadyOwned && credit === 0 && loyaltyDiscountCents > 0
+        ? Math.min(loyaltyDiscountCents, Math.max(0, baseCents - 50))
+        : 0;
+    return { baseCents, credit, loyalty, netCents: Math.max(0, baseCents - credit - loyalty) };
   };
 
   const priceDisplay = (tier: PaidTier | null) => {
@@ -660,6 +668,16 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
             </div>
           </div>
 
+          {savedIntake.customer?.isReturning && loyaltyDiscountCents > 0 && prices && (
+            <div className="inline-flex items-center gap-2 px-3 py-2 rounded-sm border border-emerald-500/40 bg-emerald-950/40 text-xs sm:text-sm text-emerald-200">
+              <Sparkles className="w-4 h-4 text-brand-gold shrink-0" aria-hidden="true" />
+              <span>
+                <strong className="text-text-main">Welcome back!</strong> Returning Customer Loyalty Credit (
+                <strong>−{formatMoney(loyaltyDiscountCents, prices.currency)}</strong>) is automatically applied on new orders tied to your account.
+              </span>
+            </div>
+          )}
+
           {activeDiscount && (
             <div className="inline-flex items-center gap-2 px-3 py-2 rounded-sm border border-brand-gold/50 bg-brand-gold/10 text-xs sm:text-sm text-text-main">
               <Tag className="w-4 h-4 text-brand-gold shrink-0" aria-hidden="true" />
@@ -829,6 +847,21 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                           </s>
                           <span className="px-1.5 py-0.5 rounded-xs bg-emerald-950/70 border border-emerald-500/40 text-[10px] font-bold text-emerald-300 uppercase tracking-wider">
                             Upgrade Credit −{formatMoney(p.credit, prices.currency)}
+                          </span>
+                        </>
+                      );
+                    }
+                    if (p.loyalty > 0) {
+                      return (
+                        <>
+                          <span className="font-display text-3xl sm:text-4xl text-brand-gold font-normal">
+                            {formatMoney(p.netCents, prices.currency)}
+                          </span>
+                          <s className="text-base text-text-dim font-normal line-through">
+                            {formatMoney(p.baseCents, prices.currency)}
+                          </s>
+                          <span className="px-1.5 py-0.5 rounded-xs bg-emerald-950/70 border border-emerald-500/40 text-[10px] font-bold text-emerald-300 uppercase tracking-wider">
+                            Returning Customer −{formatMoney(p.loyalty, prices.currency)}
                           </span>
                         </>
                       );

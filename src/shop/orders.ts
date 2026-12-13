@@ -341,6 +341,13 @@ export interface OrderInfo {
   emailSent?: boolean;
 }
 
+export interface CustomerLoyalty {
+  isReturning: boolean;
+  paidOrderCount: number;
+  ownedTiersAllCharts: string[];
+  loyaltyDiscountCents: number;
+}
+
 export interface IntakeDetails {
   intakeId: string;
   email: string;
@@ -348,6 +355,7 @@ export interface IntakeDetails {
   orders: OrderInfo[];
   ownedTiers: PaidTier[];
   upgradeCreditCents?: number;
+  customer?: CustomerLoyalty;
   discount: Discount | null;
 }
 
@@ -366,6 +374,8 @@ export async function getIntakeDetails(intakeId: string): Promise<IntakeDetails 
     ownedTiers: Array.isArray(data.ownedTiers)
       ? data.ownedTiers.filter((t: unknown): t is PaidTier => t === 'standard' || t === 'premium' || t === 'consult')
       : [],
+    upgradeCreditCents: typeof data.upgradeCreditCents === 'number' ? data.upgradeCreditCents : 0,
+    customer: data.customer && typeof data.customer.isReturning === 'boolean' ? data.customer : undefined,
     discount: data.discount && typeof data.discount.code === 'string' ? data.discount : null
   };
 }
