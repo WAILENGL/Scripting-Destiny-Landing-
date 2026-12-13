@@ -533,6 +533,16 @@ function AccountPortalPage() {
                   <KeyRound className="w-4 h-4" aria-hidden="true" />
                   <span>{busy ? "Signing In..." : "Sign In with Password"}</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthTab("code");
+                    setError(null);
+                  }}
+                  className="w-full text-xs text-text-dim hover:text-brand-gold transition-colors text-center"
+                >
+                  Forgot password? Sign in with a 6-digit email code →
+                </button>
               </form>
             )}
           </div>
