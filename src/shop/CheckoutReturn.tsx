@@ -1,6 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Download, Loader2, MailCheck, Clock, X } from 'lucide-react';
-import { clearCheckout, getOrderStatus, getPrices, paidPdfUrl, recallCheckout, rememberCheckout, type CheckoutOutcome, type PaidTier, TIER_INFO } from './orders';
+import {
+  clearCheckout,
+  getOrderStatus,
+  getPrices,
+  paidPdfUrl,
+  recallCheckout,
+  rememberCheckout,
+  type CheckoutOutcome,
+  type PaidTier,
+  TIER_INFO
+} from './orders';
 import { trackPurchase } from '@/lib/analytics';
 
 const FALLBACK_TIER_USD: Record<PaidTier, number> = {
@@ -55,13 +65,50 @@ function ModalShell({ title, onClose, children }: { title: string; onClose: () =
 }
 
 export function CheckoutReturn({ outcome, intakeId, onClose }: CheckoutReturnProps) {
-  const [mode, setMode] = useState<'cancelled' | 'poll'>(outcome === 'cancelled' ? 'cancelled' : 'poll');
+  // 'resume' (e.g. hitting Browser Back from Stripe): verify with the backend whether a payment actually went through
+  // before showing either order status or checkout cancelled.
+  const [mode, setMode] = useState<'checking' | 'cancelled' | 'poll'>(
+    outcome === 'cancelled' ? 'cancelled' : outcome === 'success' ? 'poll' : 'checking'
+  );
   const [view, setView] = useState<View>({ kind: 'waiting' });
 
   useEffect(() => {
-    if (outcome !== 'success') return;
-    rememberCheckout(intakeId);
+    if (outcome === 'cancelled') {
+      clearCheckout();
+      return;
+    }
+    if (outcome === 'success') {
+      const prev = recallCheckout();
+      rememberCheckout({ intakeId, tier: prev?.intakeId === intakeId ? prev.tier : null, returned: true });
+    }
   }, [outcome, intakeId]);
+
+  useEffect(() => {
+    if (mode !== 'checking') return;
+    let alive = true;
+    getOrderStatus(intakeId)
+      .then((orders) => {
+        if (!alive) return;
+        const pending = recallCheckout();
+        const activeOrders = orders.filter((o) => o.status === 'paid' || o.status === 'generating' || o.status === 'ready');
+        const paid = pending?.tier ? activeOrders.some((o) => o.tier === pending.tier) : activeOrders.length > 0;
+        if (paid) {
+          rememberCheckout({ intakeId, tier: pending?.tier ?? null, returned: true });
+          setMode('poll');
+        } else {
+          clearCheckout();
+          setMode('cancelled');
+        }
+      })
+      .catch(() => {
+        if (!alive) return;
+        clearCheckout();
+        setMode('cancelled');
+      });
+    return () => {
+      alive = false;
+    };
+  }, [mode, intakeId]);
 
   useEffect(() => {
     if (mode !== 'poll') return;
@@ -69,70 +116,118 @@ export function CheckoutReturn({ outcome, intakeId, onClose }: CheckoutReturnPro
     const started = Date.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
 
+    const pending = recallCheckout();
+    const bought = pending?.intakeId === intakeId ? pending.tier : null;
+
     const tick = async () => {
       try {
-        const s = await getOrderStatus(intakeId);
+        const orders = await getOrderStatus(intakeId);
         if (!alive) return;
-        if (!s) { clearCheckout(); setView({ kind: 'not-found' }); return; }
-        const paid = s.orders.find((o) => o.tier === 'consult' || o.tier === 'premium' || o.tier === 'standard');
-        if (paid) {
-          const tier = paid.tier as PaidTier;
-          if (paid.status === 'paid' || paid.status === 'generating' || paid.status === 'ready') {
-            void getPrices()
-              .then((p) => {
-                const cents = p?.[tier];
-                trackPurchase({
-                  orderKey: `${intakeId}:${tier}`,
-                  tier,
-                  tierName: TIER_INFO[tier].name,
-                  value: typeof cents === 'number' ? Number((cents / 100).toFixed(2)) : FALLBACK_TIER_USD[tier],
-                  currency: p?.currency || 'USD'
-                });
-              })
-              .catch(() => {
-                trackPurchase({
-                  orderKey: `${intakeId}:${tier}`,
-                  tier,
-                  tierName: TIER_INFO[tier].name,
-                  value: FALLBACK_TIER_USD[tier],
-                  currency: 'USD'
-                });
+        const relevant = bought ? orders.filter((o) => o.tier === bought) : orders;
+        const byStatus = (st: string) =>
+          relevant.find((o) => o.status === st && o.tier === 'consult') ||
+          relevant.find((o) => o.status === st && o.tier === 'premium') ||
+          relevant.find((o) => o.status === st);
+
+        const ready = byStatus('ready');
+        const working = byStatus('generating') || byStatus('paid');
+        const confirmed = ready || working;
+
+        if (confirmed) {
+          const tier = confirmed.tier as PaidTier;
+          void getPrices()
+            .then((p) => {
+              const cents = p?.[tier];
+              trackPurchase({
+                orderKey: `${intakeId}:${tier}`,
+                tier,
+                tierName: TIER_INFO[tier].name,
+                value: typeof cents === 'number' ? Number((cents / 100).toFixed(2)) : FALLBACK_TIER_USD[tier],
+                currency: p?.currency || 'USD'
               });
-          }
-          if (paid.status === 'ready') { clearCheckout(); setView({ kind: 'ready', tier, emailSent: Boolean(paid.emailSent), downloadToken: paid.downloadToken }); return; }
-          if (paid.status === 'refunded') { clearCheckout(); setView({ kind: 'refunded' }); return; }
-          if (paid.status === 'failed') { clearCheckout(); setView({ kind: 'delayed' }); return; }
-          setView({ kind: 'generating', tier });
+            })
+            .catch(() => {
+              trackPurchase({
+                orderKey: `${intakeId}:${tier}`,
+                tier,
+                tierName: TIER_INFO[tier].name,
+                value: FALLBACK_TIER_USD[tier],
+                currency: 'USD'
+              });
+            });
+        }
+
+        if (ready) {
+          clearCheckout();
+          setView({ kind: 'ready', tier: ready.tier, emailSent: Boolean(ready.emailSent), downloadToken: ready.downloadToken });
+          return;
+        }
+        if (working) {
+          setView({ kind: 'generating', tier: working.tier });
+        } else if (byStatus('failed')) {
+          clearCheckout();
+          setView({ kind: 'delayed' });
+          return;
+        } else if (byStatus('refunded')) {
+          clearCheckout();
+          setView({ kind: 'refunded' });
+          return;
         } else if (Date.now() - started > WAIT_FOR_ORDER_MS) {
           setView({ kind: 'no-order' });
           timer = setTimeout(tick, SLOW_POLL_MS);
           return;
         }
-      } catch {
+      } catch (err: any) {
+        if (!alive) return;
+        if (err?.status === 404) {
+          clearCheckout();
+          setView({ kind: 'not-found' });
+          return;
+        }
         /* transient network blip — keep polling */
       }
       if (alive) timer = setTimeout(tick, POLL_MS);
     };
 
     tick();
-    return () => { alive = false; if (timer) clearTimeout(timer); };
+    return () => {
+      alive = false;
+      if (timer) clearTimeout(timer);
+    };
   }, [mode, intakeId]);
 
   const close = () => {
-    if (recallCheckout() === intakeId && view.kind !== 'waiting' && view.kind !== 'generating') clearCheckout();
+    const pending = recallCheckout();
+    if (
+      pending?.intakeId === intakeId &&
+      (mode === 'cancelled' || view.kind === 'ready' || view.kind === 'refunded' || view.kind === 'not-found' || view.kind === 'no-order')
+    ) {
+      clearCheckout();
+    }
     onClose();
   };
 
+  if (mode === 'checking') {
+    return (
+      <ModalShell title="Checking order status" onClose={close}>
+        <p className="flex items-center gap-2 text-sm text-text-dim" aria-live="polite">
+          <Loader2 className="w-4 h-4 animate-spin text-brand-gold" aria-hidden="true" />
+          Checking whether your payment went through…
+        </p>
+      </ModalShell>
+    );
+  }
+
   if (mode === 'cancelled') {
     return (
-      <ModalShell title="Checkout cancelled" onClose={onClose}>
+      <ModalShell title="Checkout cancelled" onClose={close}>
         <p className="text-sm text-text-dim leading-relaxed">
           No payment was taken. Your selected tier and birth details are still right here whenever you&apos;re ready.
         </p>
         <div className="pt-2">
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             className="min-h-[44px] px-5 rounded-sm bg-brand-gold text-bg-dark font-semibold text-sm hover:brightness-105 cursor-pointer"
           >
             Return to Shop
@@ -143,8 +238,17 @@ export function CheckoutReturn({ outcome, intakeId, onClose }: CheckoutReturnPro
   }
 
   const busy = view.kind === 'waiting' || view.kind === 'generating';
+  const modalTitle =
+    view.kind === 'ready'
+      ? 'Your reading is ready'
+      : view.kind === 'generating'
+        ? 'Thank you for your order'
+        : view.kind === 'waiting'
+          ? 'Confirming your payment'
+          : 'Order status';
+
   return (
-    <ModalShell title={view.kind === 'ready' ? 'Your reading is ready' : 'Thank you for your order'} onClose={close}>
+    <ModalShell title={modalTitle} onClose={close}>
       <div className="space-y-4 text-sm" aria-live="polite">
         {busy && (
           <div className="flex items-start gap-3">
