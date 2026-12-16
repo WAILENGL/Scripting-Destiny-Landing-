@@ -174,7 +174,8 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
     setCityResults(localMatches);
   }, [cityQuery, city]);
 
-  const listCents = prices ? prices[tier] : mode === 'bundle' ? 6396 : 2997;
+  const fallbackListCents = mode === 'bundle' ? 6396 : 2997;
+  const listCents = Number.isFinite(prices?.[tier]) ? prices![tier] : fallbackListCents;
   const loyaltyCents = !isGift && savedIntake?.customer?.isReturning ? (savedIntake.customer.loyaltyDiscountCents || 0) : 0;
   const finalCents = Math.max(50, listCents - loyaltyCents);
   const currency = prices?.currency || 'usd';
