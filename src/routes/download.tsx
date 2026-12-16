@@ -8,10 +8,11 @@ const API_BASE = "https://app.scriptingdestiny.com";
 export const Route = createFileRoute("/download")({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { intake?: string; type?: string; tier?: string; token?: string } => ({
+  ): { intake?: string; type?: string; tier?: string; part?: string; token?: string } => ({
     intake: typeof search.intake === "string" ? search.intake : undefined,
     type: typeof search.type === "string" ? search.type : undefined,
     tier: typeof search.tier === "string" ? search.tier : undefined,
+    part: typeof search.part === "string" ? search.part : undefined,
     token: typeof search.token === "string" ? search.token : undefined,
   }),
   head: () => ({
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/download")({
 });
 
 function DownloadReportPage() {
-  const { intake, type, tier, token } = Route.useSearch();
+  const { intake, type, tier, part, token } = Route.useSearch();
   const isValidIntake = Boolean(intake && /^[0-9a-f]{16,64}$/i.test(intake));
   const [linkStatus, setLinkStatus] = useState<"checking" | "ready" | "expired" | "invalid">("checking");
 
@@ -29,6 +30,7 @@ function DownloadReportPage() {
     ? (() => {
         const q = new URLSearchParams();
         if (type !== "free" && tier) q.set("tier", tier);
+        if (type !== "free" && (part === "natal" || part === "annual")) q.set("part", part);
         if (token) q.set("token", token);
         const qs = q.toString();
         const path =

@@ -81,9 +81,11 @@ const FEATURED_CITIES = POPULAR_CITIES.filter((c) => FEATURED_CITY_NAMES.has(c.n
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const ORIGINAL_PRICES_CENTS: Record<PaidTier, number> = {
-  standard: 1999, // $19.99
-  premium: 4999,  // $49.99
-  consult: 19900  // $199.00
+  standard: 1999,    // $19.99
+  premium: 4999,     // $49.99
+  consult: 19900,    // $199.00
+  annual: 2997,      // $29.97
+  bundle_2027: 7996  // $49.99 + $29.97 = $79.96 (20% off -> $63.96)
 };
 
 const TIER_META: Record<PaidTier, { badge?: string; delivery: string; idealFor: string; shortLabel: string }> = {
@@ -103,6 +105,18 @@ const TIER_META: Record<PaidTier, { badge?: string; delivery: string; idealFor: 
     shortLabel: '7-Day Consult',
     delivery: 'Full PDF within minutes · Personally audited review & bespoke analysis by Blake Leung within 10 business days (7 Business Days back-and-forth; Mon–Fri, weekends excluded)',
     idealFor: 'Best for major life decisions and direct, unhurried back-and-forth across any timezone.'
+  },
+  annual: {
+    badge: '2027 Forecast',
+    shortLabel: '2027 Annual',
+    delivery: 'Instant download · Emailed within minutes (typically 2–5 mins)',
+    idealFor: 'Best for month-by-month 2027 timing, action grid, and navigating your key 2027 priorities.'
+  },
+  bundle_2027: {
+    badge: 'Holiday Bundle · 20% Off',
+    shortLabel: '2027 Bundle',
+    delivery: 'Both PDFs emailed together within minutes (or scheduled for Christmas morning at 8:00 AM)',
+    idealFor: 'Best value: full 90-year Life Strategy Dossier + 2027 Annual BaZi Forecast together.'
   }
 };
 

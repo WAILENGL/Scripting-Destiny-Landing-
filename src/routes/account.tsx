@@ -65,6 +65,7 @@ function AccountPortalPage() {
   const [email, setEmail] = useState("");
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
+  const [accountMarketingOptIn, setAccountMarketingOptIn] = useState(false);
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [passwordSavedMsg, setPasswordSavedMsg] = useState<string | null>(null);
@@ -134,7 +135,7 @@ function AccountPortalPage() {
     setError(null);
     setBusy(true);
     try {
-      const res = await verifyAccountCode(email.trim(), code.trim(), validIntake);
+      const res = await verifyAccountCode(email.trim(), code.trim(), validIntake, accountMarketingOptIn);
       setSessionToken(res.token);
       setCode("");
       setCodeSent(false);
@@ -482,6 +483,17 @@ function AccountPortalPage() {
                       className="w-full rounded-sm border border-border-main bg-bg-dark px-3.5 py-2.5 text-center font-mono text-lg tracking-[0.35em] text-text-main placeholder:text-text-dim focus:outline-none focus:border-brand-gold"
                     />
                   </div>
+                  <label className="flex items-start gap-2.5 cursor-pointer text-left">
+                    <input
+                      type="checkbox"
+                      checked={accountMarketingOptIn}
+                      onChange={(e) => setAccountMarketingOptIn(e.target.checked)}
+                      className="mt-0.5 rounded border-border-main bg-bg-dark accent-brand-gold"
+                    />
+                    <span className="text-[11.5px] leading-relaxed text-text-dim">
+                      Yes, send me seasonal BaZi timing notes, new articles, and subscriber-only reading discounts (unsubscribe anytime).
+                    </span>
+                  </label>
                   <button
                     type="submit"
                     disabled={busy || code.length !== 6}

@@ -3,7 +3,20 @@
  * The intakeId is the customer's access token: keep it in sessionStorage, never in a shareable URL.
  */
 
-export type PaidTier = 'standard' | 'premium' | 'consult';
+export type PaidTier = 'standard' | 'premium' | 'consult' | 'annual' | 'bundle_2027';
+
+export interface GiftCheckoutPayload {
+  isGift: true;
+  senderName: string;
+  senderEmail: string;
+  recipientName: string;
+  recipientEmail: string;
+  message?: string;
+  theme: 'christmas' | 'classic';
+  deliverAt?: string;
+  deliverTimezone?: string;
+  deliverDisplay?: string;
+}
 
 export interface ReportDetails {
   name: string;
@@ -23,6 +36,8 @@ export interface Prices {
   standard: number; // cents
   premium: number; // cents
   consult: number; // cents
+  annual: number; // cents
+  bundle_2027: number; // cents
 }
 
 export interface Discount {
@@ -67,6 +82,25 @@ export const TIER_INFO: Record<PaidTier, { name: string; summary: string; sectio
       'Your active 7-business-day consultation window begins ONLY after opening analysis is delivered',
       'Focused on your personal natal chart, timing & decisions'
     ]
+  },
+  annual: {
+    name: '2027 Annual BaZi Forecast',
+    summary: 'Your personalized 2027 timing playbook — Zero-Jargon Executive Scorecard, one-page 3×4 Action Grid, and all 12 solar months.',
+    sections: [
+      'Page 2 Zero-Jargon 2027 Executive Scorecard',
+      'Page 3 One-Page 3×4 Monthly Action Grid (PUSH / PIVOT / CONSOLIDATE / DEFENSE)',
+      '2027 Natal + Luck + Annual Pillar interactions & Life Areas',
+      '12 dedicated month-by-month deep dives tailored to your 2027 concerns'
+    ]
+  },
+  bundle_2027: {
+    name: '2027 Complete Clarity Bundle',
+    summary: 'Both reports at 20% off combined value: your 24-page Full Life Strategy Dossier + your complete 2027 Annual BaZi Forecast.',
+    sections: [
+      'Complete 24-page Full Life Strategy Dossier (90-year lifecycle & 9 life arenas)',
+      'Complete 2027 Annual BaZi Forecast (12-Month Action Grid & monthly playbooks)',
+      'Delivered together in one email + saved permanently in your Account Portal'
+    ]
   }
 };
 
@@ -109,7 +143,14 @@ export function recallCheckout(): PendingCheckout | null {
     if (c && typeof c.intakeId === 'string' && c.intakeId) {
       return {
         intakeId: c.intakeId,
-        tier: c.tier === 'standard' || c.tier === 'premium' || c.tier === 'consult' ? c.tier : null,
+        tier:
+          c.tier === 'standard' ||
+          c.tier === 'premium' ||
+          c.tier === 'consult' ||
+          c.tier === 'annual' ||
+          c.tier === 'bundle_2027'
+            ? c.tier
+            : null,
         returned: c.returned === true
       };
     }
@@ -299,7 +340,7 @@ export async function startDirectCheckout(
   email: string,
   marketingConsent: boolean,
   tier: PaidTier,
-  opts?: { discountCode?: string; returnTo?: 'app' | 'shop' }
+  opts?: { discountCode?: string; returnTo?: 'app' | 'shop'; gift?: GiftCheckoutPayload }
 ): Promise<{ url: string; intakeId: string }> {
   let res: Response;
   try {
@@ -311,8 +352,9 @@ export async function startDirectCheckout(
         birthTime: details.unknownBirthTime ? undefined : details.birthTime,
         unknownBirthTime: Boolean(details.unknownBirthTime),
         email: email.trim(),
-        marketingConsent,
+        marketingConsent: opts?.gift ? false : marketingConsent,
         tier,
+        ...(opts?.gift ? { gift: opts.gift } : {}),
         ...(opts?.discountCode ? { discountCode: opts.discountCode } : {}),
         returnTo: opts?.returnTo ?? 'shop'
       })
@@ -495,11 +537,17 @@ export async function verifyAccountCode(
   email: string,
   code: string,
   intakeId?: string,
+  marketingConsent?: boolean,
 ): Promise<{ token: string; email: string; hasPassword: boolean }> {
   const res = await fetch('https://app.scriptingdestiny.com/api/account/verify-code', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, code, ...(intakeId ? { intakeId } : {}) }),
+    body: JSON.stringify({
+      email,
+      code,
+      ...(intakeId ? { intakeId } : {}),
+      ...(marketingConsent ? { marketingConsent: true } : {}),
+    }),
   });
   if (!res.ok) throw await readError(res, 'Invalid or expired verification code.');
   const data = await res.json();

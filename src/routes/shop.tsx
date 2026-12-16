@@ -1,14 +1,13 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useState } from "react";
 import logo from "@/assets/logo.png";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
-import { ShopPage } from "@/shop/ShopPage";
 import { CheckoutReturn } from "@/shop/CheckoutReturn";
 import { consumeCheckoutReturn, type CheckoutOutcome } from "@/shop/orders";
 
-const TITLE = "BaZi Reports & 1-on-1 Consultations — Scripting Destiny";
+const TITLE = "BaZi Reports, 2027 Annual Forecasts & Consultations — Scripting Destiny";
 const DESC =
-  "Commission your True Solar Time BaZi Blueprint, Full Reading PDF, or 7-Day Private Email Consultation with Lead Analyst Blake Leung.";
+  "Commission your True Solar Time Life Strategy Blueprint, 2027 Annual BaZi Forecast, Holiday Clarity Bundle, or 7-Day Private Email Consultation.";
 
 export const Route = createFileRoute("/shop")({
   validateSearch: (
@@ -27,10 +26,10 @@ export const Route = createFileRoute("/shop")({
       { property: "og:type", content: "website" },
     ],
   }),
-  component: ShopRoutePage,
+  component: ShopLayout,
 });
 
-function ShopRoutePage() {
+function ShopLayout() {
   const { intake } = Route.useSearch();
   const [checkoutReturn, setCheckoutReturn] = useState<{
     outcome: CheckoutOutcome;
@@ -51,7 +50,7 @@ function ShopRoutePage() {
 
   return (
     <div className="min-h-screen bg-bg-dark text-text-main flex flex-col">
-      {/* Top Header */}
+      {/* Shared Sticky Header */}
       <header className="sticky top-0 z-40 border-b border-border-main bg-bg-dark/90 backdrop-blur-md">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link
@@ -63,6 +62,13 @@ function ShopRoutePage() {
           </Link>
 
           <div className="flex items-center gap-3 sm:gap-4">
+            <Link
+              to="/shop"
+              search={intake ? { intake } : {}}
+              className="text-xs font-medium text-text-dim hover:text-brand-gold transition-colors"
+            >
+              Shop
+            </Link>
             <Link
               to="/account"
               search={intake ? { intake } : {}}
@@ -87,12 +93,10 @@ function ShopRoutePage() {
         </div>
       </header>
 
-      {/* Main Shop */}
       <div className="flex-1">
-        <ShopPage initialIntakeId={intake ?? null} surveyUrl="/survey" />
+        <Outlet />
       </div>
 
-      {/* Stripe Checkout Return Modal */}
       {checkoutReturn && (
         <CheckoutReturn
           outcome={checkoutReturn.outcome}
