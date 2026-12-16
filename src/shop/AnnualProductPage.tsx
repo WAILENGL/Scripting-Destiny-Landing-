@@ -644,7 +644,7 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
                 maxLength={800}
                 value={lifeContext}
                 onChange={(e) => setLifeContext(e.target.value)}
-                placeholder="e.g., Career or startup moves, major business decisions, relocating to a new city or country, furthering or seeking out a relationship, major investments..."
+                placeholder="Share any key decisions or goals for 2027 — e.g., timing a career pivot or business launch, relocating abroad, navigating a relationship milestone, or pacing major financial commitments."
                 className="w-full rounded-sm border border-border-main bg-bg-dark px-3 py-2 text-xs text-text-main leading-relaxed placeholder:text-text-dim/70 focus:outline-none focus:border-brand-gold"
               />
               <p className="text-[11px] text-text-dim mt-1">
