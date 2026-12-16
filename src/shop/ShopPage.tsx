@@ -84,7 +84,7 @@ const ORIGINAL_PRICES_CENTS: Record<PaidTier, number> = {
   standard: 1999,    // $19.99
   premium: 4999,     // $49.99
   consult: 19900,    // $199.00
-  annual: 2997,      // $29.97
+  annual: 3746,      // $37.46 (20% off -> $29.97)
   bundle_2027: 7996  // $49.99 + $29.97 = $79.96 (20% off -> $63.96)
 };
 

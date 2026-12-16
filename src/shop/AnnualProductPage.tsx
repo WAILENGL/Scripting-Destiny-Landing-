@@ -282,7 +282,7 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
         <div className="lg:col-span-5 space-y-5">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-brand-gold/40 bg-brand-gold/10 text-[11px] font-semibold uppercase tracking-widest text-brand-gold">
             <Sparkles className="w-3 h-3" />
-            <span>{mode === 'bundle' ? 'Holiday Bundle · Save 20%' : '2027 Forecast Edition'}</span>
+            <span>{mode === 'bundle' ? 'Holiday Bundle · Save 20%' : '2027 Forecast · 20% Holiday Off'}</span>
           </div>
 
           <h1 className="font-display text-3xl sm:text-4xl font-normal text-text-main leading-tight">
@@ -291,9 +291,9 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
 
           <div className="flex items-baseline gap-3">
             <span className="font-display text-3xl text-brand-gold">{formatMoney(finalCents, currency)}</span>
-            {mode === 'bundle' && (
-              <span className="text-sm text-text-dim line-through">{formatMoney(7996, currency)}</span>
-            )}
+            <span className="text-sm text-text-dim line-through">
+              {formatMoney(mode === 'bundle' ? 7996 : 3746, currency)}
+            </span>
             {loyaltyCents > 0 && (
               <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                 Includes {formatMoney(loyaltyCents, currency)} loyalty credit

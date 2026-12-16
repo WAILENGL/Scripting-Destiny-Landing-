@@ -195,9 +195,12 @@ function ShopCatalogPage() {
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
                 <Calendar className="w-3.5 h-3.5" />
-                <span>Year-Ahead Playbook</span>
+                <span>Year-Ahead · 20% Off</span>
               </span>
-              <span className="text-xs font-semibold text-brand-gold">{formatMoney(prices?.annual ?? 2997, currency)}</span>
+              <span className="inline-flex items-baseline gap-1.5 text-xs">
+                <span className="text-text-dim line-through">{formatMoney(3746, currency)}</span>
+                <span className="font-semibold text-brand-gold">{formatMoney(prices?.annual ?? 2997, currency)}</span>
+              </span>
             </div>
             <h2 className="font-display text-2xl font-normal text-text-main">
               2027 Annual BaZi Forecast
