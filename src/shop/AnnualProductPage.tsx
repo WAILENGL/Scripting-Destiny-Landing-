@@ -528,7 +528,7 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder={isGift ? 'e.g. Sarah' : 'e.g. Wai-Leng'}
+                  placeholder={isGift ? 'e.g. Sarah' : 'e.g. Alex'}
                   className="w-full rounded-sm border border-border-main bg-bg-dark px-3 py-2 text-sm text-text-main focus:outline-none focus:border-brand-gold"
                 />
               </div>
