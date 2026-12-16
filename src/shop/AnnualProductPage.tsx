@@ -473,7 +473,7 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
                 <div className="flex items-center gap-4 text-xs">
                   <label className="inline-flex items-center gap-1.5 cursor-pointer">
                     <input type="radio" checked={!scheduleGift} onChange={() => setScheduleGift(false)} className="accent-brand-gold" />
-                    <span>Send Immediately (~2 mins)</span>
+                    <span>Send Immediately (within minutes)</span>
                   </label>
                   <label className="inline-flex items-center gap-1.5 cursor-pointer">
                     <input type="radio" checked={scheduleGift} onChange={() => setScheduleGift(true)} className="accent-brand-gold" />
