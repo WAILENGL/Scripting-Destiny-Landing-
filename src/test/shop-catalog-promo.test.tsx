@@ -234,6 +234,13 @@ describe("Live CMS Product Catalog & Promo Code APIs", () => {
     await waitFor(() => {
       expect(screen.getByText(/Continue to Checkout · \$65\.00 USD/i)).toBeInTheDocument();
     });
+
+    // Typing a birth city does not crash and shows local + geocoded suggestions
+    const cityInput = screen.getByPlaceholderText(/e\.g\. Singapore, Melbourne, London/i);
+    fireEvent.change(cityInput, { target: { value: "United Kingdom" } });
+    expect(await screen.findByText("London, United Kingdom")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("London, United Kingdom"));
+    expect(cityInput).toHaveValue("London, United Kingdom");
   });
 
   it("hides inactive tiers and auto-revalidates promo codes on tier switch in ShopPage", async () => {

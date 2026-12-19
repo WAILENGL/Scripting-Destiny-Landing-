@@ -174,18 +174,53 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
     return () => { alive = false; };
   }, [effectiveIntakeId]);
 
-  // City autocomplete
+  // City autocomplete (instant POPULAR_CITIES match + debounced Open-Meteo lookup)
   useEffect(() => {
     const q = cityQuery.trim();
     if (q.length < 2 || q === city) {
       setCityResults([]);
       return;
     }
+    const lower = q.toLowerCase();
     const localMatches = POPULAR_CITIES
-      .filter((c) => c.name.toLowerCase().includes(q.toLowerCase()) || c.country.toLowerCase().includes(q.toLowerCase()))
+      .filter((c) => c.name.toLowerCase().includes(lower) || c.label.toLowerCase().includes(lower))
       .slice(0, 5)
-      .map((c) => ({ name: `${c.name}, ${c.country}`, country: c.country, longitude: c.longitude, timezone: c.timezone }));
+      .map((c) => ({ name: c.label, longitude: c.longitude, timezone: c.timezone }));
     setCityResults(localMatches);
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&format=json`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        if (controller.signal.aborted || !Array.isArray(data?.results)) return;
+        const remoteMatches = data.results
+          .filter(
+            (r: { name?: string; longitude?: number; timezone?: string }) =>
+              typeof r?.name === 'string' && typeof r?.longitude === 'number' && typeof r?.timezone === 'string'
+          )
+          .map((r: { name: string; admin1?: string; country?: string; longitude: number; timezone: string }) => ({
+            name: `${r.name}${r.admin1 ? `, ${r.admin1}` : ''}${r.country ? `, ${r.country}` : ''}`,
+            country: r.country,
+            longitude: r.longitude,
+            timezone: r.timezone,
+          }));
+        if (remoteMatches.length > 0) {
+          setCityResults(remoteMatches);
+        }
+      } catch {
+        // Keep localMatches on abort or network failure
+      }
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [cityQuery, city]);
 
   const product = catalog.byTier[tier] ?? null;
