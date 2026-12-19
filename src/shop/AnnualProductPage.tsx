@@ -15,18 +15,22 @@ import {
 } from 'lucide-react';
 import { POPULAR_CITIES } from './onboarding';
 import {
+  FALLBACK_CATALOG,
   formatMoney,
+  getCatalog,
   getIntakeDetails,
-  getPrices,
   recallIntake,
   rememberIntake,
   startCheckout,
   startDirectCheckout,
+  validatePromoCode,
   type GiftCheckoutPayload,
   type IntakeDetails,
   type PaidTier,
-  type Prices,
+  type ProductCatalog,
+  type PromoValidationSuccess,
 } from './orders';
+import { PromoCodeBox } from './PromoCodeBox';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -94,7 +98,7 @@ export interface AnnualProductPageProps {
 
 export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPageProps) {
   const tier: PaidTier = mode === 'bundle' ? 'bundle_2027' : 'annual';
-  const [prices, setPrices] = useState<Prices | null>(null);
+  const [catalog, setCatalog] = useState<ProductCatalog>(FALLBACK_CATALOG);
   const [savedIntake, setSavedIntake] = useState<IntakeDetails | null>(null);
 
   // Chart & buyer form state
@@ -126,6 +130,12 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Discount / Promo code state
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState<PromoValidationSuccess | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [promoLoading, setPromoLoading] = useState(false);
+
   const effectiveIntakeId = useMemo(() => {
     if (initialIntakeId && /^[0-9a-f]{32}$/i.test(initialIntakeId)) return initialIntakeId;
     if (typeof window !== 'undefined') return recallIntake();
@@ -134,7 +144,11 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
 
   useEffect(() => {
     let alive = true;
-    getPrices().then((p) => alive && setPrices(p)).catch(() => {});
+    getCatalog()
+      .then((c) => {
+        if (alive) setCatalog(c);
+      })
+      .catch(() => {});
     if (effectiveIntakeId) {
       rememberIntake(effectiveIntakeId);
       getIntakeDetails(effectiveIntakeId)
@@ -174,15 +188,85 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
     setCityResults(localMatches);
   }, [cityQuery, city]);
 
-  const fallbackListCents = mode === 'bundle' ? 6396 : 2997;
-  const listCents = Number.isFinite(prices?.[tier]) ? prices![tier] : fallbackListCents;
+  const product = catalog.byTier[tier] ?? null;
+  const fallbackProduct = FALLBACK_CATALOG.byTier[tier]!;
+  const displayProduct = product ?? fallbackProduct;
+  const isProductAvailable = Boolean(product);
+
+  const listCents = displayProduct.priceCents;
+  const compareAtCents =
+    displayProduct.compareAtCents !== null && displayProduct.compareAtCents > listCents
+      ? displayProduct.compareAtCents
+      : null;
   const loyaltyCents = !isGift && savedIntake?.customer?.isReturning ? (savedIntake.customer.loyaltyDiscountCents || 0) : 0;
-  const finalCents = Math.max(50, listCents - loyaltyCents);
-  const currency = prices?.currency || 'usd';
+  const currency = appliedPromo?.currency || catalog.currency || 'usd';
+  const finalCents = appliedPromo
+    ? appliedPromo.finalCents
+    : Math.max(50, listCents - loyaltyCents);
+
+  const handleApplyPromo = async (codeOverride?: string) => {
+    const code = (codeOverride ?? promoInput).trim();
+    if (!code) {
+      setPromoError('Please enter a discount code.');
+      return;
+    }
+    setPromoLoading(true);
+    setPromoError(null);
+    const result = await validatePromoCode({
+      code,
+      tier,
+      intakeId: !isGift ? savedIntake?.intakeId : undefined,
+    });
+    setPromoLoading(false);
+    if (result.valid) {
+      setAppliedPromo(result);
+      setPromoInput(result.code);
+      setPromoError(null);
+    } else {
+      setAppliedPromo(null);
+      setPromoError(result.error);
+    }
+  };
+
+  const handleRemovePromo = () => {
+    setAppliedPromo(null);
+    setPromoInput('');
+    setPromoError(null);
+  };
+
+  // Re-validate applied promo when tier or gift/returning context changes
+  const appliedPromoCode = appliedPromo?.code ?? null;
+  useEffect(() => {
+    if (!appliedPromoCode) return;
+    let alive = true;
+    setPromoLoading(true);
+    validatePromoCode({
+      code: appliedPromoCode,
+      tier,
+      intakeId: !isGift ? savedIntake?.intakeId : undefined,
+    }).then((result) => {
+      if (!alive) return;
+      setPromoLoading(false);
+      if (result.valid) {
+        setAppliedPromo(result);
+        setPromoError(null);
+      } else {
+        setAppliedPromo(null);
+        setPromoError(result.error);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [appliedPromoCode, tier, isGift, savedIntake?.intakeId]);
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (!isProductAvailable) {
+      return setError('This product is currently unavailable for purchase.');
+    }
 
     if (!name.trim()) return setError(isGift ? "Please enter the recipient's name." : 'Please enter your name.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return setError('Please select a valid birth date.');
@@ -197,6 +281,8 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
 
     setBusy(true);
     try {
+      const effectiveDiscountCode = appliedPromo?.code || undefined;
+
       // Fast-path: returning self-buyer using their saved intake without changing chart details
       const canReuseSaved =
         !isGift &&
@@ -206,7 +292,9 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
         (savedIntake.input.lifeContext || '') === lifeContext.trim();
 
       if (canReuseSaved) {
-        const url = await startCheckout(savedIntake.intakeId, tier, undefined, 'shop');
+        const url = await startCheckout(savedIntake.intakeId, tier, effectiveDiscountCode, {
+          returnTo: 'shop',
+        });
         window.location.href = url;
         return;
       }
@@ -242,7 +330,11 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
         isGift ? recipientEmail.trim() : email.trim(),
         isGift ? false : marketingConsent,
         tier,
-        { returnTo: 'shop', gift: giftPayload },
+        {
+          returnTo: 'shop',
+          gift: giftPayload,
+          ...(effectiveDiscountCode ? { discountCode: effectiveDiscountCode } : {}),
+        },
       );
       window.location.href = url;
     } catch (err: any) {
@@ -251,19 +343,7 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
     }
   };
 
-  const features = mode === 'bundle'
-    ? [
-        '24-Page Full Life Strategy Dossier (90-year lifecycle, all 9 life arenas, 5 consequential years & AI prompts)',
-        'Complete 2027 Annual BaZi Forecast (Zero-Jargon Executive Scorecard + One-Page 3×4 Monthly Action Grid)',
-        'All 12 solar months of 2027 with PUSH / PIVOT / CONSOLIDATE / CAUTION / DEFENSE timing postures',
-        'Both PDFs delivered together in one email + saved permanently in your free Customer Account Portal',
-      ]
-    : [
-        'Page 2 Zero-Jargon 2027 Executive Scorecard (your 60-second strategy briefing)',
-        'Page 3 One-Page 3×4 Monthly Action Grid with vertical element pillars & color-coded timing postures',
-        '2027 Natal + Luck + Annual Pillar interactions & 4 Core Life Areas (Career, Relationships, Health, Positioning)',
-        '12 dedicated month-by-month deep dives tailored directly to your 2027 concerns & priorities',
-      ];
+  const features = displayProduct.sections;
 
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
@@ -280,44 +360,61 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Product Overview */}
         <div className="lg:col-span-5 space-y-5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-brand-gold/40 bg-brand-gold/10 text-[11px] font-semibold uppercase tracking-widest text-brand-gold">
-            <Sparkles className="w-3 h-3" />
-            <span>{mode === 'bundle' ? 'Holiday Bundle · Save 20%' : '2027 Forecast · 20% Holiday Off'}</span>
-          </div>
+          {displayProduct.badge && (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-brand-gold/40 bg-brand-gold/10 text-[11px] font-semibold uppercase tracking-widest text-brand-gold">
+              <Sparkles className="w-3 h-3" />
+              <span>{displayProduct.badge}</span>
+            </div>
+          )}
 
           <h1 className="font-display text-3xl sm:text-4xl font-normal text-text-main leading-tight">
-            {mode === 'bundle' ? '2027 Complete Clarity Bundle' : '2027 Annual BaZi Forecast'}
+            {displayProduct.name}
           </h1>
 
-          <div className="flex items-baseline gap-3">
+          <div className="flex flex-wrap items-baseline gap-3">
             <span className="font-display text-3xl text-brand-gold">{formatMoney(finalCents, currency)}</span>
-            <span className="text-sm text-text-dim line-through">
-              {formatMoney(mode === 'bundle' ? 7996 : 3746, currency)}
-            </span>
-            {loyaltyCents > 0 && (
-              <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                Includes {formatMoney(loyaltyCents, currency)} loyalty credit
-              </span>
+            {appliedPromo && appliedPromo.discountCents > 0 ? (
+              <>
+                <span className="text-sm text-text-dim line-through">
+                  {formatMoney(appliedPromo.listCents, currency)}
+                </span>
+                <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                  {appliedPromo.code} · {appliedPromo.label || `Save ${formatMoney(appliedPromo.discountCents, currency)}`}
+                </span>
+              </>
+            ) : (
+              <>
+                {compareAtCents !== null && (
+                  <span className="text-sm text-text-dim line-through">
+                    {formatMoney(compareAtCents, currency)}
+                  </span>
+                )}
+                {loyaltyCents > 0 && (
+                  <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                    Includes {formatMoney(loyaltyCents, currency)} loyalty credit
+                  </span>
+                )}
+              </>
             )}
           </div>
 
           <p className="text-sm text-text-dim leading-relaxed">
-            {mode === 'bundle'
-              ? 'Pair your complete 24-page Full Life Strategy Dossier ($49.99 value) with your personalized 2027 Annual BaZi Forecast ($29.97 value) at 20% off combined pricing — ideal for stepping into 2027 with both the 90-year map and the month-by-month playbook.'
-              : 'Know exactly when to press the gas, pivot, consolidate, or play defense across every solar month of 2027 — calibrated to your True Solar Time birth chart and your personal 2027 priorities.'}
+            {displayProduct.description || displayProduct.summary}
           </p>
 
-          <div className="rounded-sm border border-border-main bg-bg-panel p-5 space-y-3">
-            <div className="text-xs font-semibold uppercase tracking-widest text-brand-gold">What You Receive</div>
-            <ul className="space-y-2.5">
-              {features.map((f, i) => (
-                <li key={i} className="flex items-start gap-2.5 text-xs text-text-main leading-relaxed">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>{f}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {features.length > 0 && (
+            <div className="rounded-sm border border-border-main bg-bg-panel p-5 space-y-3">
+              <div className="text-xs font-semibold uppercase tracking-widest text-brand-gold">What You Receive</div>
+              <ul className="space-y-2.5">
+                {features.map((f, i) => (
+                  <li key={i} className="flex items-start gap-2.5 text-xs text-text-main leading-relaxed">
+                    <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="flex items-center gap-4 text-[11px] text-text-dim pt-1">
             <span className="inline-flex items-center gap-1.5"><Lock className="w-3.5 h-3.5 text-brand-gold" /> Powered by Stripe</span>
@@ -634,21 +731,37 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
               </div>
             </div>
 
-            {/* Open-Ended 2027 Focus Field */}
+            {/* Open-Ended Focus Field (Single lifeContext shared across reports for bundle_2027) */}
             <div>
               <label className="block text-xs font-medium text-text-main mb-1">
-                What would you like this 2027 forecast to focus on? <span className="text-text-dim font-normal">(Optional)</span>
+                {tier === 'bundle_2027' ? (
+                  <>
+                    What would you like both your Natal Blueprint &amp; 2027 Forecast to address?{' '}
+                    <span className="text-text-dim font-normal">(Optional)</span>
+                  </>
+                ) : (
+                  <>
+                    What would you like this 2027 forecast to focus on?{' '}
+                    <span className="text-text-dim font-normal">(Optional)</span>
+                  </>
+                )}
               </label>
               <textarea
                 rows={3}
                 maxLength={800}
                 value={lifeContext}
                 onChange={(e) => setLifeContext(e.target.value)}
-                placeholder="Share any key decisions or goals for 2027 — e.g., timing a career pivot or business launch, relocating abroad, navigating a relationship milestone, or pacing major financial commitments."
+                placeholder={
+                  tier === 'bundle_2027'
+                    ? 'e.g. Weighing a career transition or business launch in 2027, navigating a relationship crossroads, or wanting clarity on wealth and timing over the coming years…'
+                    : 'Share any key decisions or goals for 2027 — e.g., timing a career pivot or business launch, relocating abroad, navigating a relationship milestone, or pacing major financial commitments.'
+                }
                 className="w-full rounded-sm border border-border-main bg-bg-dark px-3 py-2 text-xs text-text-main leading-relaxed placeholder:text-text-dim/70 focus:outline-none focus:border-brand-gold"
               />
               <p className="text-[11px] text-text-dim mt-1">
-                Your 2027 analysis will factor this in and highlight the exact months to push, pivot, consolidate, or defend.
+                {tier === 'bundle_2027'
+                  ? 'Shared across both reports—your Natal Blueprint examines the long-term pattern while your 2027 Forecast maps month-by-month timing.'
+                  : 'Your 2027 analysis will factor this in and highlight the exact months to push, pivot, consolidate, or defend.'}
               </p>
             </div>
 
@@ -668,6 +781,30 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
             )}
           </div>
 
+          {/* Optional Discount Code Box */}
+          {isProductAvailable && (
+            <PromoCodeBox
+              inputId={`promo-${tier}`}
+              codeInput={promoInput}
+              onCodeInputChange={(val) => {
+                setPromoInput(val);
+                if (promoError) setPromoError(null);
+              }}
+              appliedPromo={appliedPromo}
+              promoError={promoError}
+              validating={promoLoading}
+              onApply={() => void handleApplyPromo()}
+              onRemove={handleRemovePromo}
+              disabled={busy}
+            />
+          )}
+
+          {!isProductAvailable && (
+            <div className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+              This reading is currently unavailable. Please return to the shop to view active products.
+            </div>
+          )}
+
           {error && (
             <div className="rounded-sm border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300">
               {error}
@@ -676,10 +813,12 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
 
           <button
             type="submit"
-            disabled={busy}
-            className="w-full min-h-[50px] px-6 rounded-sm bg-brand-gold text-bg-dark font-semibold text-sm inline-flex items-center justify-center gap-2 hover:brightness-105 transition-all disabled:opacity-50"
+            disabled={busy || !isProductAvailable}
+            className="w-full min-h-[50px] px-6 rounded-sm bg-brand-gold text-bg-dark font-semibold text-sm inline-flex items-center justify-center gap-2 hover:brightness-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
-            {busy ? (
+            {!isProductAvailable ? (
+              <span>Currently Unavailable</span>
+            ) : busy ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
                 <span>Opening Secure Stripe Checkout...</span>

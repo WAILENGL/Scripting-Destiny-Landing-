@@ -27,21 +27,25 @@ import {
   type PopularCity
 } from './onboarding';
 import {
-  TIER_INFO,
+  FALLBACK_CATALOG,
   discountedCents,
   formatMoney,
+  getCatalog,
   getIntakeDetails,
   getOrdersConfig,
-  getPrices,
   paidPdfUrl,
   recallDiscount,
   startCheckout,
   startDirectCheckout,
+  validatePromoCode,
+  type CatalogProduct,
   type Discount,
   type IntakeDetails,
   type PaidTier,
-  type Prices
+  type ProductCatalog,
+  type PromoValidationSuccess
 } from './orders';
+import { PromoCodeBox } from './PromoCodeBox';
 import { openCookieSettings, trackInitiateCheckout } from '@/lib/analytics';
 
 interface GeocodingResult {
@@ -79,14 +83,6 @@ const FEATURED_CITY_NAMES = new Set([
 ]);
 const FEATURED_CITIES = POPULAR_CITIES.filter((c) => FEATURED_CITY_NAMES.has(c.name));
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const ORIGINAL_PRICES_CENTS: Record<PaidTier, number> = {
-  standard: 1999,    // $19.99
-  premium: 4999,     // $49.99
-  consult: 19900,    // $199.00
-  annual: 3746,      // $37.46 (20% off -> $29.97)
-  bundle_2027: 7996  // $49.99 + $29.97 = $79.96 (20% off -> $63.96)
-};
 
 const TIER_META: Record<PaidTier, { badge?: string; delivery: string; idealFor: string; shortLabel: string }> = {
   standard: {
@@ -141,7 +137,7 @@ function formatOffsetLabel(offsetMinutes: number | undefined): string {
 }
 
 export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPageProps) {
-  const [prices, setPrices] = useState<Prices | null>(null);
+  const [catalog, setCatalog] = useState<ProductCatalog>(FALLBACK_CATALOG);
   const [checkoutEnabled, setCheckoutEnabled] = useState(true);
 
   // Returning customer state (from email magic link ?intake=<id> or current session)
@@ -170,6 +166,14 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
   const [lifeContext, setLifeContext] = useState('');
   const [reportLanguage, setReportLanguage] = useState<'en' | 'zh'>('en');
 
+  // Optional promo / discount code state
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState<PromoValidationSuccess | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [promoLoading, setPromoLoading] = useState(false);
+  const appliedPromoTierRef = useRef<PaidTier | null>(null);
+  const promoReqSeqRef = useRef(0);
+
   // City search state
   const [cityQuery, setCityQuery] = useState(() => initialDraft.city || '');
   const [cityResults, setCityResults] = useState<GeocodingResult[]>([]);
@@ -189,10 +193,12 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
   const [activePolicyModal, setActivePolicyModal] = useState<'terms' | 'privacy' | 'refund' | 'disclaimer' | null>(null);
   const formSectionRef = useRef<HTMLElement>(null);
 
-  // Load prices, config, and (if present) saved intake
+  // Load live catalog, config, and (if present) saved intake
   useEffect(() => {
     let alive = true;
-    getPrices().then((p) => alive && setPrices(p));
+    getCatalog().then((c) => {
+      if (alive) setCatalog(c);
+    });
     getOrdersConfig().then((c) => alive && setCheckoutEnabled(c.checkoutEnabled));
 
     if (initialIntakeId) {
@@ -423,6 +429,95 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
     setError(null);
   };
 
+  const currency = catalog.currency || 'usd';
+
+  const visibleBlueprintTiers = useMemo(() => {
+    const baseTiers: PaidTier[] = ['standard', 'premium', 'consult'];
+    return baseTiers
+      .map((t) => catalog.byTier[t])
+      .filter((p): p is CatalogProduct => Boolean(p))
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((p) => p.tier);
+  }, [catalog]);
+
+  // If the currently selected tier was hidden/deactivated in the live CMS, deselect it
+  useEffect(() => {
+    if (selectedTier && catalog.fromLiveApi && !catalog.byTier[selectedTier]) {
+      setSelectedTier(visibleBlueprintTiers[0] ?? null);
+    }
+  }, [catalog, selectedTier, visibleBlueprintTiers]);
+
+  const getProduct = (tier: PaidTier): CatalogProduct =>
+    catalog.byTier[tier] ?? FALLBACK_CATALOG.byTier[tier]!;
+
+  const handleApplyPromo = async (codeOverride?: string, tierOverride?: PaidTier) => {
+    const targetTier = tierOverride ?? selectedTier;
+    if (!targetTier) return;
+    const code = (codeOverride ?? promoInput).trim();
+    if (!code) {
+      setPromoError('Please enter a discount code.');
+      return;
+    }
+    const reqSeq = ++promoReqSeqRef.current;
+    setPromoLoading(true);
+    setPromoError(null);
+    const result = await validatePromoCode({
+      code,
+      tier: targetTier,
+      intakeId: savedIntake?.intakeId
+    });
+    if (reqSeq !== promoReqSeqRef.current) return;
+    setPromoLoading(false);
+    if (result.valid) {
+      setAppliedPromo(result);
+      setPromoInput(result.code);
+      appliedPromoTierRef.current = targetTier;
+      setPromoError(null);
+    } else {
+      setAppliedPromo(null);
+      appliedPromoTierRef.current = null;
+      setPromoError(result.error);
+    }
+  };
+
+  const handleRemovePromo = () => {
+    promoReqSeqRef.current += 1;
+    setAppliedPromo(null);
+    appliedPromoTierRef.current = null;
+    setPromoInput('');
+    setPromoError(null);
+    setPromoLoading(false);
+  };
+
+  // Automatically re-validate applied promo code whenever the user switches to a different tier
+  useEffect(() => {
+    if (!selectedTier || !appliedPromo) return;
+    if (appliedPromoTierRef.current === selectedTier) return;
+    let alive = true;
+    const reqSeq = ++promoReqSeqRef.current;
+    setPromoLoading(true);
+    validatePromoCode({
+      code: appliedPromo.code,
+      tier: selectedTier,
+      intakeId: savedIntake?.intakeId
+    }).then((result) => {
+      if (!alive || reqSeq !== promoReqSeqRef.current) return;
+      setPromoLoading(false);
+      if (result.valid) {
+        setAppliedPromo(result);
+        appliedPromoTierRef.current = selectedTier;
+        setPromoError(null);
+      } else {
+        setAppliedPromo(null);
+        appliedPromoTierRef.current = null;
+        setPromoError(result.error);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [selectedTier, appliedPromo, savedIntake?.intakeId]);
+
   const upgradeCreditCents = usingSavedIntake ? Math.max(0, savedIntake?.upgradeCreditCents || 0) : 0;
   const loyaltyDiscountCents =
     savedIntake?.customer?.isReturning && !activeDiscount
@@ -430,8 +525,20 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
       : 0;
 
   const netTierPricing = (tier: PaidTier) => {
-    if (!prices) return null;
-    const baseCents = activeDiscount ? discountedCents(prices[tier], activeDiscount.percent) : prices[tier];
+    const product = getProduct(tier);
+    const listCents = product.priceCents;
+    if (appliedPromo && selectedTier === tier) {
+      return {
+        listCents: appliedPromo.listCents || listCents,
+        baseCents: appliedPromo.listCents || listCents,
+        credit: 0,
+        loyalty: 0,
+        promoDiscount: appliedPromo.discountCents,
+        netCents: appliedPromo.finalCents,
+        currency: appliedPromo.currency || currency
+      };
+    }
+    const baseCents = activeDiscount ? discountedCents(listCents, activeDiscount.percent) : listCents;
     const alreadyOwned =
       usingSavedIntake &&
       (ownsConsult || (tier !== 'consult' && ownsPremium) || (tier === 'standard' && ownsStandard));
@@ -440,18 +547,30 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
       !alreadyOwned && credit === 0 && loyaltyDiscountCents > 0
         ? Math.min(loyaltyDiscountCents, Math.max(0, baseCents - 50))
         : 0;
-    return { baseCents, credit, loyalty, netCents: Math.max(0, baseCents - credit - loyalty) };
+    return {
+      listCents,
+      baseCents,
+      credit,
+      loyalty,
+      promoDiscount: 0,
+      netCents: Math.max(0, baseCents - credit - loyalty),
+      currency
+    };
   };
 
   const priceDisplay = (tier: PaidTier | null) => {
-    if (!tier || !prices) return null;
+    if (!tier) return null;
     const p = netTierPricing(tier);
-    return p ? formatMoney(p.netCents, prices.currency) : null;
+    return formatMoney(p.netCents, p.currency);
   };
 
   /** Direct 1-click Stripe checkout for a returning visitor using their unedited saved intake. */
   const handleQuickBuySaved = async (tier: PaidTier) => {
     if (!savedIntake) return;
+    if (catalog.fromLiveApi && !catalog.byTier[tier]) {
+      setError('This reading is currently unavailable for purchase.');
+      return;
+    }
     const under18 = isUnder18(savedIntake.input.birthDate || '');
     if (!ageConfirmed) {
       setError(
@@ -464,16 +583,20 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
     setBusyTier(tier);
     setError(null);
     const net = netTierPricing(tier);
+    const effectiveDiscountCode = appliedPromo?.code || activeDiscount?.code;
     trackInitiateCheckout({
       tier,
-      tierName: TIER_INFO[tier].name,
-      value: net ? Number((net.netCents / 100).toFixed(2)) : undefined,
-      currency: prices?.currency || 'USD',
+      tierName: getProduct(tier).name,
+      value: Number((net.netCents / 100).toFixed(2)),
+      currency: net.currency || 'USD',
       source: 'shop_saved_intake',
-      hasDiscount: Boolean(activeDiscount)
+      hasDiscount: Boolean(effectiveDiscountCode)
     });
     try {
-      const url = await startCheckout(savedIntake.intakeId, tier, activeDiscount?.code, { returnTo: 'shop', language: reportLanguage });
+      const url = await startCheckout(savedIntake.intakeId, tier, effectiveDiscountCode, {
+        returnTo: 'shop',
+        language: reportLanguage
+      });
       window.location.assign(url);
     } catch (err: any) {
       setError(err?.message || 'The payment page could not be opened. Please try again.');
@@ -486,7 +609,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
     setSelectedTier(tier);
     setError(null);
     window.setTimeout(() => {
-      formSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      formSectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     }, 50);
   };
 
@@ -497,6 +620,10 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
 
     if (!selectedTier) {
       setError('Please select a reading tier above to proceed.');
+      return;
+    }
+    if (catalog.fromLiveApi && !catalog.byTier[selectedTier]) {
+      setError('This reading is currently unavailable for purchase.');
       return;
     }
 
@@ -527,13 +654,18 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
 
     setBusyTier(selectedTier);
     const formNet = netTierPricing(selectedTier);
+    const effectiveDiscountCode =
+      appliedPromo?.code ||
+      (activeDiscount && savedIntake && email.trim().toLowerCase() === savedIntake.email.toLowerCase()
+        ? activeDiscount.code
+        : undefined);
     trackInitiateCheckout({
       tier: selectedTier,
-      tierName: TIER_INFO[selectedTier].name,
-      value: formNet ? Number((formNet.netCents / 100).toFixed(2)) : undefined,
-      currency: prices?.currency || 'USD',
+      tierName: getProduct(selectedTier).name,
+      value: Number((formNet.netCents / 100).toFixed(2)),
+      currency: formNet.currency || 'USD',
       source: savedIntake ? 'shop_edited_intake' : 'shop_direct',
-      hasDiscount: Boolean(activeDiscount)
+      hasDiscount: Boolean(effectiveDiscountCode)
     });
 
     try {
@@ -554,11 +686,8 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
         marketingConsent,
         selectedTier,
         {
-          // Pass the one-time discount only if the email matches the saved intake that earned it
-          discountCode:
-            activeDiscount && savedIntake && email.trim().toLowerCase() === savedIntake.email.toLowerCase()
-              ? activeDiscount.code
-              : undefined,
+          // Prefer validated promo code over automatic decline-offer code
+          discountCode: effectiveDiscountCode,
           returnTo: 'shop'
         }
       );
@@ -681,7 +810,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                   setError(null);
                   if (!editingDetails) {
                     window.setTimeout(() => {
-                      formSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      formSectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
                     }, 50);
                   }
                 }}
@@ -693,12 +822,12 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
             </div>
           </div>
 
-          {savedIntake.customer?.isReturning && loyaltyDiscountCents > 0 && prices && (
+          {savedIntake.customer?.isReturning && loyaltyDiscountCents > 0 && (
             <div className="inline-flex items-center gap-2 px-3 py-2 rounded-sm border border-emerald-500/40 bg-emerald-950/40 text-xs sm:text-sm text-emerald-200">
               <Sparkles className="w-4 h-4 text-brand-gold shrink-0" aria-hidden="true" />
               <span>
                 <strong className="text-text-main">Welcome back!</strong> Returning Customer Loyalty Credit (
-                <strong>−{formatMoney(loyaltyDiscountCents, prices.currency)}</strong>) is automatically applied on new orders tied to your account.
+                <strong>−{formatMoney(loyaltyDiscountCents, currency)}</strong>) is automatically applied on new orders tied to your account.
               </span>
             </div>
           )}
@@ -814,9 +943,17 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 items-stretch">
-          {(['standard', 'premium', 'consult'] as PaidTier[]).map((tier) => {
-            const info = TIER_INFO[tier];
+        <div
+          className={`grid grid-cols-1 gap-4 sm:gap-5 items-stretch ${
+            visibleBlueprintTiers.length === 1
+              ? 'max-w-md mx-auto'
+              : visibleBlueprintTiers.length === 2
+                ? 'lg:grid-cols-2 max-w-3xl mx-auto'
+                : 'lg:grid-cols-3'
+          }`}
+        >
+          {visibleBlueprintTiers.map((tier) => {
+            const product = getProduct(tier);
             const meta = TIER_META[tier];
             const featured = tier === 'premium';
             const isConsult = tier === 'consult';
@@ -825,6 +962,8 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
               usingSavedIntake &&
               (ownsConsult || (tier !== 'consult' && ownsPremium) || (tier === 'standard' && ownsStandard));
             const isBusy = busyTier === tier;
+            const hasCompareAt =
+              product.compareAtCents !== null && product.compareAtCents > product.priceCents;
 
             return (
               <div
@@ -840,9 +979,9 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="font-display text-2xl sm:text-[26px] font-normal text-text-main border-0 pb-0 mt-0 normal-case max-w-none tracking-tight leading-tight">
-                      {info.name}
+                      {product.name}
                     </h2>
-                    {meta.badge && (
+                    {product.badge && (
                       <span
                         className={`px-2.5 py-0.5 rounded-xs border text-[10px] font-bold uppercase tracking-[0.14em] shrink-0 mt-1 ${
                           featured
@@ -850,28 +989,46 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                             : 'border-border-main bg-bg-dark/80 text-text-ash'
                         }`}
                       >
-                        {meta.badge}
+                        {product.badge}
                       </span>
                     )}
                   </div>
-                  <p className="text-sm text-text-dim leading-relaxed">{info.summary}</p>
+                  <p className="text-sm text-text-dim leading-relaxed">{product.summary}</p>
                 </div>
 
                 {/* Price */}
                 <div className="min-h-[48px] flex flex-wrap items-baseline gap-x-2.5 gap-y-1 border-y border-border-main/60 py-3">
-                  {prices ? (() => {
-                    const p = netTierPricing(tier)!;
+                  {(() => {
+                    const p = netTierPricing(tier);
+                    if (appliedPromo && selectedTier === tier) {
+                      return (
+                        <>
+                          <span className="font-display text-3xl sm:text-4xl text-brand-gold font-normal">
+                            {formatMoney(p.netCents, p.currency)}
+                          </span>
+                          {p.promoDiscount > 0 && (
+                            <s className="text-base text-text-dim font-normal line-through">
+                              {formatMoney(p.listCents, p.currency)}
+                            </s>
+                          )}
+                          <span className="px-1.5 py-0.5 rounded-xs bg-emerald-950/70 border border-emerald-500/40 text-[10px] font-bold text-emerald-300 uppercase tracking-wider">
+                            {appliedPromo.code}
+                            {appliedPromo.label ? ` · ${appliedPromo.label}` : ''}
+                          </span>
+                        </>
+                      );
+                    }
                     if (p.credit > 0) {
                       return (
                         <>
                           <span className="font-display text-3xl sm:text-4xl text-brand-gold font-normal">
-                            {formatMoney(p.netCents, prices.currency)}
+                            {formatMoney(p.netCents, p.currency)}
                           </span>
                           <s className="text-base text-text-dim font-normal line-through">
-                            {formatMoney(p.baseCents, prices.currency)}
+                            {formatMoney(p.baseCents, p.currency)}
                           </s>
                           <span className="px-1.5 py-0.5 rounded-xs bg-emerald-950/70 border border-emerald-500/40 text-[10px] font-bold text-emerald-300 uppercase tracking-wider">
-                            Upgrade Credit −{formatMoney(p.credit, prices.currency)}
+                            Upgrade Credit −{formatMoney(p.credit, p.currency)}
                           </span>
                         </>
                       );
@@ -880,13 +1037,13 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                       return (
                         <>
                           <span className="font-display text-3xl sm:text-4xl text-brand-gold font-normal">
-                            {formatMoney(p.netCents, prices.currency)}
+                            {formatMoney(p.netCents, p.currency)}
                           </span>
                           <s className="text-base text-text-dim font-normal line-through">
-                            {formatMoney(p.baseCents, prices.currency)}
+                            {formatMoney(p.baseCents, p.currency)}
                           </s>
                           <span className="px-1.5 py-0.5 rounded-xs bg-emerald-950/70 border border-emerald-500/40 text-[10px] font-bold text-emerald-300 uppercase tracking-wider">
-                            Returning Customer −{formatMoney(p.loyalty, prices.currency)}
+                            Returning Customer −{formatMoney(p.loyalty, p.currency)}
                           </span>
                         </>
                       );
@@ -895,9 +1052,9 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                       return (
                         <>
                           <span className="font-display text-3xl sm:text-4xl text-brand-gold font-normal">
-                            {formatMoney(p.netCents, prices.currency)}
+                            {formatMoney(p.netCents, p.currency)}
                           </span>
-                          <s className="text-sm text-text-dim">{formatMoney(prices[tier], prices.currency)}</s>
+                          <s className="text-sm text-text-dim">{formatMoney(product.priceCents, p.currency)}</s>
                           <span className="text-xs font-semibold text-brand-gold">
                             {activeDiscount.percent}% off
                           </span>
@@ -907,26 +1064,21 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                     return (
                       <>
                         <span className="font-display text-3xl sm:text-4xl text-brand-gold font-normal">
-                          {formatMoney(prices[tier], prices.currency)}
+                          {formatMoney(product.priceCents, p.currency)}
                         </span>
-                        {ORIGINAL_PRICES_CENTS[tier] > prices[tier] && (
+                        {hasCompareAt && (
                           <s className="text-base text-text-dim font-normal line-through">
-                            {formatMoney(ORIGINAL_PRICES_CENTS[tier], prices.currency)}
+                            {formatMoney(product.compareAtCents!, p.currency)}
                           </s>
                         )}
-                        <span className="px-1.5 py-0.5 rounded-xs bg-brand-gold/15 border border-brand-gold/40 text-[10px] font-bold text-brand-gold uppercase tracking-wider">
-                          Holiday Sale
-                        </span>
                       </>
                     );
-                  })() : (
-                    <span className="text-sm text-text-dim">Loading price…</span>
-                  )}
+                  })()}
                 </div>
 
                 {/* Deliverables */}
                 <ul className="space-y-2.5 text-sm text-text-ash flex-1">
-                  {info.sections.map((section) => (
+                  {product.sections.map((section) => (
                     <li key={section} className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-brand-gold shrink-0 mt-0.5" aria-hidden="true" />
                       <span>{section}</span>
@@ -934,7 +1086,9 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                   ))}
                 </ul>
 
-                <p className="text-xs text-text-dim leading-relaxed">{meta.idealFor}</p>
+                <p className="text-xs text-text-dim leading-relaxed">
+                  {product.description || meta.idealFor}
+                </p>
 
                 {/* CTA */}
                 <div className="space-y-2 pt-1">
@@ -969,7 +1123,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                         </>
                       ) : usingSavedIntake ? (
                         <>
-                          <span>Get the {info.name}</span>
+                          <span>Get the {product.name}</span>
                           <ArrowRight className="w-4 h-4" aria-hidden="true" />
                         </>
                       ) : isSelected ? (
@@ -979,7 +1133,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                         </>
                       ) : (
                         <>
-                          <span>Choose {info.name}</span>
+                          <span>Choose {product.name}</span>
                           <ArrowRight className="w-4 h-4" aria-hidden="true" />
                         </>
                       )}
@@ -1069,7 +1223,11 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                 {usingSavedIntake ? 'Step 2 · Confirm Chart Details' : savedIntake ? 'Step 2 · Edit Chart Details' : 'Step 2 · Enter Birth Details'}
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-normal text-text-main border-0 pb-0 mt-0 normal-case max-w-none tracking-tight">
-                {usingSavedIntake ? `Confirm details for ${TIER_INFO[selectedTier].name}` : savedIntake ? `Update details for ${TIER_INFO[selectedTier].name}` : `Enter birth details for ${TIER_INFO[selectedTier].name}`}
+                {usingSavedIntake
+                  ? `Confirm details for ${getProduct(selectedTier).name}`
+                  : savedIntake
+                    ? `Update details for ${getProduct(selectedTier).name}`
+                    : `Enter birth details for ${getProduct(selectedTier).name}`}
               </h2>
               <p className="text-sm text-text-dim">
                 {usingSavedIntake
@@ -1084,7 +1242,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
               aria-label="Selected report tier"
               className="inline-flex flex-wrap items-center gap-1 bg-bg-dark p-1 rounded-sm border border-border-main self-start sm:self-center shrink-0"
             >
-              {(['standard', 'premium', 'consult'] as PaidTier[]).map((tier) => (
+              {visibleBlueprintTiers.map((tier) => (
                 <button
                   key={tier}
                   type="button"
@@ -1186,22 +1344,31 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                 <label htmlFor="confirm-focus" className="block text-xs font-medium text-text-ash">
                   {selectedTier === 'consult'
                     ? 'Initial questions or context for your consultation'
-                    : "Anything specific you'd like your reading to address?"}{' '}
+                    : selectedTier === 'bundle_2027'
+                      ? 'What would you like both your Natal Blueprint & 2027 Forecast to address?'
+                      : "Anything specific you'd like your reading to address?"}{' '}
                   <span className="text-text-dim">(Optional)</span>
                 </label>
                 <textarea
                   id="confirm-focus"
-                  rows={selectedTier === 'consult' ? 3 : 2}
+                  rows={selectedTier === 'consult' || selectedTier === 'bundle_2027' ? 3 : 2}
                   maxLength={1200}
                   placeholder={
                     selectedTier === 'consult'
                       ? 'Share your current career, relationship, or major crossroads questions. Your 24-page Full Reading PDF arrives within minutes, followed by Lead Analyst Blake Leung’s personally audited & bespoke opening analysis within 10 business days (often faster).'
-                      : 'e.g. Considering a career transition next year, launching a business, or navigating a relationship crossroads…'
+                      : selectedTier === 'bundle_2027'
+                        ? 'e.g. Weighing a career transition or business launch in 2027, navigating a relationship crossroads, or wanting clarity on wealth and timing over the coming years…'
+                        : 'e.g. Considering a career transition next year, launching a business, or navigating a relationship crossroads…'
                   }
                   value={lifeContext}
                   onChange={(e) => setLifeContext(e.target.value)}
                   className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-bg-dark border border-border-main text-text-main rounded-xs resize-y"
                 />
+                {selectedTier === 'bundle_2027' && (
+                  <p className="text-[11px] text-text-dim leading-relaxed">
+                    Shared across both reports—your Natal Blueprint examines the long-term pattern while your 2027 Forecast maps month-by-month timing.
+                  </p>
+                )}
                 {selectedTier === 'consult' && (
                   <p className="text-[11px] text-text-dim leading-relaxed">
                     ⏱️ <strong className="text-text-ash">Turnaround &amp; Schedule Notice:</strong> You receive your 24-page Full Reading PDF immediately upon purchase. To ensure classical depth, Lead Analyst Blake Leung&apos;s personally audited review &amp; bespoke analysis is delivered within 10 business days (often faster; up to 3–4 weeks during peak volume). Your consultation runs across <strong>7 business days (Monday–Friday)</strong>—please note responses are not sent on weekends. Your 7-business-day clock starts only after delivery of your opening email.
@@ -1268,6 +1435,22 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                 </span>
               </label>
 
+              {/* Optional Discount Code Box */}
+              <PromoCodeBox
+                inputId="shop-confirm-promo-code"
+                codeInput={promoInput}
+                onCodeInputChange={(val) => {
+                  setPromoInput(val);
+                  if (promoError) setPromoError(null);
+                }}
+                appliedPromo={appliedPromo}
+                promoError={promoError}
+                validating={promoLoading}
+                onApply={() => void handleApplyPromo()}
+                onRemove={handleRemovePromo}
+                disabled={busyTier !== null}
+              />
+
               {error && (
                 <p role="alert" className="text-sm text-fire-yang">
                   {error}
@@ -1304,7 +1487,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                   ) : (
                     <>
                       <span>
-                        Confirm &amp; Continue to Checkout · {TIER_INFO[selectedTier].name}
+                        Confirm &amp; Continue to Checkout · {getProduct(selectedTier).name}
                         {priceDisplay(selectedTier) ? ` (${priceDisplay(selectedTier)})` : ''}
                       </span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -1695,22 +1878,31 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                 <label htmlFor="shop-focus" className="block text-xs font-medium text-text-ash">
                   {selectedTier === 'consult'
                     ? 'Initial questions or context for your consultation'
-                    : "Anything specific you'd like your reading to address?"}{' '}
+                    : selectedTier === 'bundle_2027'
+                      ? 'What would you like both your Natal Blueprint & 2027 Forecast to address?'
+                      : "Anything specific you'd like your reading to address?"}{' '}
                   <span className="text-text-dim">(Optional)</span>
                 </label>
                 <textarea
                   id="shop-focus"
-                  rows={selectedTier === 'consult' ? 3 : 2}
+                  rows={selectedTier === 'consult' || selectedTier === 'bundle_2027' ? 3 : 2}
                   maxLength={1200}
                   placeholder={
                     selectedTier === 'consult'
                       ? 'Share your current career, relationship, or major crossroads questions. Your 24-page Full Reading PDF arrives within minutes, followed by Lead Analyst Blake Leung’s personally audited & bespoke opening analysis within 10 business days (often faster; up to 3–4 weeks during peak periods). Your 7-day private email Q&A clock begins only once you receive it.'
-                      : 'e.g. Considering a career transition next year, launching a business, or navigating a relationship crossroads…'
+                      : selectedTier === 'bundle_2027'
+                        ? 'e.g. Weighing a career transition or business launch in 2027, navigating a relationship crossroads, or wanting clarity on wealth and timing over the coming years…'
+                        : 'e.g. Considering a career transition next year, launching a business, or navigating a relationship crossroads…'
                   }
                   value={lifeContext}
                   onChange={(e) => setLifeContext(e.target.value)}
                   className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-bg-dark border border-border-main text-text-main rounded-xs resize-y"
                 />
+                {selectedTier === 'bundle_2027' && (
+                  <p className="text-[11px] text-text-dim leading-relaxed">
+                    Shared across both reports—your Natal Blueprint examines the long-term pattern while your 2027 Forecast maps month-by-month timing.
+                  </p>
+                )}
                 {selectedTier === 'consult' && (
                   <p className="text-[11px] text-text-dim leading-relaxed">
                     ⏱️ <strong className="text-text-ash">Turnaround &amp; Schedule Notice:</strong> You receive your 24-page Full Reading PDF immediately upon purchase. To ensure unhurried mathematical and
@@ -1780,6 +1972,22 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
               </label>
             </div>
 
+            {/* Optional Discount Code Box */}
+            <PromoCodeBox
+              inputId="shop-form-promo-code"
+              codeInput={promoInput}
+              onCodeInputChange={(val) => {
+                setPromoInput(val);
+                if (promoError) setPromoError(null);
+              }}
+              appliedPromo={appliedPromo}
+              promoError={promoError}
+              validating={promoLoading}
+              onApply={() => void handleApplyPromo()}
+              onRemove={handleRemovePromo}
+              disabled={busyTier !== null}
+            />
+
             {error && (
               <p role="alert" className="text-sm text-fire-yang">
                 {error}
@@ -1810,7 +2018,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                   ) : (
                     <>
                       <span>
-                        Continue to Checkout · {TIER_INFO[selectedTier].name}
+                        Continue to Checkout · {getProduct(selectedTier).name}
                         {priceDisplay(selectedTier) ? ` (${priceDisplay(selectedTier)})` : ''}
                       </span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />

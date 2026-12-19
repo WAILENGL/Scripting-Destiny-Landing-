@@ -31,6 +31,45 @@ export interface ReportDetails {
   language?: 'en' | 'zh';
 }
 
+export interface CatalogProduct {
+  tier: PaidTier;
+  name: string;
+  badge: string;
+  tagline: string;
+  summary: string;
+  description: string;
+  sections: string[];
+  priceCents: number;
+  compareAtCents: number | null;
+  active: boolean;
+  sortOrder: number;
+}
+
+export interface ProductCatalog {
+  currency: string;
+  products: CatalogProduct[];
+  byTier: Partial<Record<PaidTier, CatalogProduct>>;
+  /** True when loaded from the live CMS API; false when using hardcoded fallback. */
+  fromLiveApi: boolean;
+}
+
+export interface PromoValidationSuccess {
+  valid: true;
+  code: string;
+  label: string;
+  listCents: number;
+  discountCents: number;
+  finalCents: number;
+  currency: string;
+}
+
+export interface PromoValidationFailure {
+  valid: false;
+  error: string;
+}
+
+export type PromoValidationResult = PromoValidationSuccess | PromoValidationFailure;
+
 export interface Prices {
   currency: string;
   standard: number; // cents
@@ -103,6 +142,114 @@ export const TIER_INFO: Record<PaidTier, { name: string; summary: string; sectio
     ]
   }
 };
+
+const VALID_TIERS: ReadonlySet<string> = new Set<PaidTier>([
+  'standard',
+  'premium',
+  'consult',
+  'annual',
+  'bundle_2027'
+]);
+
+export function isPaidTier(value: unknown): value is PaidTier {
+  return typeof value === 'string' && VALID_TIERS.has(value);
+}
+
+export const FALLBACK_CATALOG_PRODUCTS: CatalogProduct[] = [
+  {
+    tier: 'standard',
+    name: TIER_INFO.standard.name,
+    badge: '',
+    tagline: 'Core Chart & 10-Year Cycles',
+    summary: TIER_INFO.standard.summary,
+    description: 'Best for understanding your core wiring, elemental balance, and 10-year luck cycles.',
+    sections: TIER_INFO.standard.sections,
+    priceCents: 1599,
+    compareAtCents: 1999,
+    active: true,
+    sortOrder: 1
+  },
+  {
+    tier: 'premium',
+    name: TIER_INFO.premium.name,
+    badge: 'Most Popular · 20% Off',
+    tagline: '24-Page Full Life Strategy Dossier',
+    summary: TIER_INFO.premium.summary,
+    description: 'Best for career pivots, relationship clarity, and 3-year strategic timing.',
+    sections: TIER_INFO.premium.sections,
+    priceCents: 3999,
+    compareAtCents: 4999,
+    active: true,
+    sortOrder: 2
+  },
+  {
+    tier: 'consult',
+    name: TIER_INFO.consult.name,
+    badge: '1-on-1 Advisory · Save $40',
+    tagline: 'Full Reading PDF + 7 Business Days Direct Q&A',
+    summary: TIER_INFO.consult.summary,
+    description: 'Best for major life decisions and direct, unhurried back-and-forth across any timezone.',
+    sections: TIER_INFO.consult.sections,
+    priceCents: 15900,
+    compareAtCents: 19900,
+    active: true,
+    sortOrder: 3
+  },
+  {
+    tier: 'annual',
+    name: TIER_INFO.annual.name,
+    badge: '2027 Forecast · 20% Holiday Off',
+    tagline: 'Year-Ahead · 20% Off',
+    summary: TIER_INFO.annual.summary,
+    description:
+      'Know exactly when to press the gas, pivot, consolidate, or play defense across every solar month of 2027 — calibrated to your True Solar Time birth chart and your personal 2027 priorities.',
+    sections: [
+      'Page 2 Zero-Jargon 2027 Executive Scorecard (your 60-second strategy briefing)',
+      'Page 3 One-Page 3×4 Monthly Action Grid with vertical element pillars & color-coded timing postures',
+      '2027 Natal + Luck + Annual Pillar interactions & 4 Core Life Areas (Career, Relationships, Health, Positioning)',
+      '12 dedicated month-by-month deep dives tailored directly to your 2027 concerns & priorities'
+    ],
+    priceCents: 2997,
+    compareAtCents: 3746,
+    active: true,
+    sortOrder: 4
+  },
+  {
+    tier: 'bundle_2027',
+    name: TIER_INFO.bundle_2027.name,
+    badge: 'Holiday Bundle · Save 20%',
+    tagline: 'Christmas Holiday Bundle · Save 20%',
+    summary: TIER_INFO.bundle_2027.summary,
+    description:
+      'Pair your complete 24-page Full Life Strategy Dossier ($49.99 value) with your personalized 2027 Annual BaZi Forecast ($29.97 value) at 20% off combined pricing — ideal for stepping into 2027 with both the 90-year map and the month-by-month playbook.',
+    sections: [
+      '24-Page Full Life Strategy Dossier (90-year lifecycle, all 9 life arenas, 5 consequential years & AI prompts)',
+      'Complete 2027 Annual BaZi Forecast (Zero-Jargon Executive Scorecard + One-Page 3×4 Monthly Action Grid)',
+      'All 12 solar months of 2027 with PUSH / PIVOT / CONSOLIDATE / CAUTION / DEFENSE timing postures',
+      'Both PDFs delivered together in one email + saved permanently in your free Customer Account Portal'
+    ],
+    priceCents: 6396,
+    compareAtCents: 7996,
+    active: true,
+    sortOrder: 5
+  }
+];
+
+function buildCatalog(currency: string, products: CatalogProduct[], fromLiveApi: boolean): ProductCatalog {
+  const sorted = [...products].sort((a, b) => a.sortOrder - b.sortOrder);
+  const byTier: Partial<Record<PaidTier, CatalogProduct>> = {};
+  for (const product of sorted) {
+    byTier[product.tier] = product;
+  }
+  return {
+    currency: currency || 'usd',
+    products: sorted,
+    byTier,
+    fromLiveApi
+  };
+}
+
+export const FALLBACK_CATALOG: ProductCatalog = buildCatalog('usd', FALLBACK_CATALOG_PRODUCTS, false);
 
 const INTAKE_KEY = 'sd_intake_id';
 
@@ -199,18 +346,139 @@ async function readError(res: Response, fallback: string): Promise<OrderError> {
   return new OrderError(message, res.status, code);
 }
 
-let pricesPromise: Promise<Prices | null> | null = null;
-/** Prices come only from the server. On failure the UI shows no price rather than a wrong one, and the next call retries. */
-export function getPrices(): Promise<Prices | null> {
-  pricesPromise ??= fetch('https://app.scriptingdestiny.com/api/orders/prices')
+let catalogPromise: Promise<ProductCatalog> | null = null;
+/**
+ * Fetches the live Firestore Product CMS catalog from https://app.scriptingdestiny.com/api/orders/catalog.
+ * Falls back gracefully to hardcoded copy & prices if the network request fails (and retries on next call).
+ */
+export function getCatalog(): Promise<ProductCatalog> {
+  catalogPromise ??= fetch('https://app.scriptingdestiny.com/api/orders/catalog')
     .then(async (r) => {
+      if (!r.ok) throw new Error('catalog unavailable');
+      const d = await r.json();
+      if (!Array.isArray(d?.products)) throw new Error('invalid catalog payload');
+      const currency = typeof d?.currency === 'string' && d.currency ? d.currency : 'usd';
+      const parsed: CatalogProduct[] = [];
+      for (const raw of d.products) {
+        if (!raw || !isPaidTier(raw.tier)) continue;
+        if (raw.active === false) continue;
+        const fallback = FALLBACK_CATALOG.byTier[raw.tier]!;
+        const priceCents =
+          typeof raw.priceCents === 'number' && Number.isFinite(raw.priceCents)
+            ? raw.priceCents
+            : fallback.priceCents;
+        const compareAtCents =
+          typeof raw.compareAtCents === 'number' && Number.isFinite(raw.compareAtCents)
+            ? raw.compareAtCents
+            : null;
+        const sections = Array.isArray(raw.sections)
+          ? raw.sections.filter((s: unknown): s is string => typeof s === 'string' && s.trim().length > 0)
+          : fallback.sections;
+        parsed.push({
+          tier: raw.tier,
+          name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : fallback.name,
+          badge: typeof raw.badge === 'string' ? raw.badge.trim() : '',
+          tagline: typeof raw.tagline === 'string' ? raw.tagline.trim() : '',
+          summary: typeof raw.summary === 'string' ? raw.summary.trim() : fallback.summary,
+          description: typeof raw.description === 'string' ? raw.description.trim() : '',
+          sections,
+          priceCents,
+          compareAtCents,
+          active: true,
+          sortOrder:
+            typeof raw.sortOrder === 'number' && Number.isFinite(raw.sortOrder)
+              ? raw.sortOrder
+              : fallback.sortOrder
+        });
+      }
+      return buildCatalog(currency, parsed, true);
+    })
+    .catch(() => {
+      catalogPromise = null;
+      return FALLBACK_CATALOG;
+    });
+  return catalogPromise;
+}
+
+export function resetCatalogCache(): void {
+  catalogPromise = null;
+  pricesPromise = null;
+}
+
+/**
+ * Validates an optional discount / promo code against the live backend for a specific tier.
+ */
+export async function validatePromoCode(opts: {
+  code: string;
+  tier: PaidTier;
+  intakeId?: string | null | undefined;
+}): Promise<PromoValidationResult> {
+  const trimmed = opts.code.trim();
+  if (!trimmed) {
+    return { valid: false, error: 'Please enter a discount code.' };
+  }
+  try {
+    const res = await fetch('https://app.scriptingdestiny.com/api/orders/validate-promo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code: trimmed,
+        tier: opts.tier,
+        ...(opts.intakeId ? { intakeId: opts.intakeId } : {})
+      })
+    });
+    const data = await res.json().catch(() => null);
+    if (res.ok && data?.valid === true) {
+      return {
+        valid: true,
+        code: typeof data.code === 'string' && data.code ? data.code : trimmed.toUpperCase(),
+        label: typeof data.label === 'string' ? data.label : '',
+        listCents: typeof data.listCents === 'number' ? data.listCents : 0,
+        discountCents: typeof data.discountCents === 'number' ? data.discountCents : 0,
+        finalCents: typeof data.finalCents === 'number' ? data.finalCents : 0,
+        currency: typeof data.currency === 'string' && data.currency ? data.currency : 'usd'
+      };
+    }
+    return {
+      valid: false,
+      error:
+        typeof data?.error === 'string' && data.error.trim()
+          ? data.error.trim()
+          : 'This discount code is not valid for the selected reading.'
+    };
+  } catch {
+    return {
+      valid: false,
+      error: 'Unable to validate discount code right now. Please try again.'
+    };
+  }
+}
+
+let pricesPromise: Promise<Prices | null> | null = null;
+/** Derives prices from the live CMS catalog (with fallback to /api/orders/prices and hardcoded defaults). */
+export function getPrices(): Promise<Prices | null> {
+  pricesPromise ??= getCatalog()
+    .then(async (catalog) => {
+      if (catalog.fromLiveApi) {
+        return {
+          currency: catalog.currency,
+          standard: catalog.byTier.standard?.priceCents ?? FALLBACK_CATALOG.byTier.standard!.priceCents,
+          premium: catalog.byTier.premium?.priceCents ?? FALLBACK_CATALOG.byTier.premium!.priceCents,
+          consult: catalog.byTier.consult?.priceCents ?? FALLBACK_CATALOG.byTier.consult!.priceCents,
+          annual: catalog.byTier.annual?.priceCents ?? FALLBACK_CATALOG.byTier.annual!.priceCents,
+          bundle_2027: catalog.byTier.bundle_2027?.priceCents ?? FALLBACK_CATALOG.byTier.bundle_2027!.priceCents
+        };
+      }
+      const r = await fetch('https://app.scriptingdestiny.com/api/orders/prices');
       const d = r.ok ? await r.json() : null;
       if (typeof d?.standard === 'number' && typeof d?.premium === 'number' && typeof d?.currency === 'string') {
         return {
           currency: d.currency,
           standard: d.standard,
           premium: d.premium,
-          consult: typeof d?.consult === 'number' ? d.consult : 15900
+          consult: typeof d?.consult === 'number' ? d.consult : 15900,
+          annual: typeof d?.annual === 'number' ? d.annual : 2997,
+          bundle_2027: typeof d?.bundle_2027 === 'number' ? d.bundle_2027 : 6396
         };
       }
       throw new Error('prices unavailable');
@@ -416,9 +684,7 @@ export async function getIntakeDetails(intakeId: string): Promise<IntakeDetails 
     email: String(data.email || ''),
     input: data.input,
     orders: Array.isArray(data.orders) ? data.orders : [],
-    ownedTiers: Array.isArray(data.ownedTiers)
-      ? data.ownedTiers.filter((t: unknown): t is PaidTier => t === 'standard' || t === 'premium' || t === 'consult')
-      : [],
+    ownedTiers: Array.isArray(data.ownedTiers) ? data.ownedTiers.filter(isPaidTier) : [],
     upgradeCreditCents: typeof data.upgradeCreditCents === 'number' ? data.upgradeCreditCents : 0,
     customer: data.customer && typeof data.customer.isReturning === 'boolean' ? data.customer : undefined,
     discount: data.discount && typeof data.discount.code === 'string' ? data.discount : null
@@ -447,9 +713,7 @@ export async function getOrderSummary(intakeId: string): Promise<{ orders: Order
   if (!res.ok) throw await readError(res, 'Could not check your order.');
   const data = await res.json();
   const orders: OrderInfo[] = Array.isArray(data?.orders) ? data.orders : [];
-  const ownedTiers: PaidTier[] = Array.isArray(data?.ownedTiers)
-    ? data.ownedTiers.filter((t: unknown): t is PaidTier => t === 'standard' || t === 'premium' || t === 'consult')
-    : [];
+  const ownedTiers: PaidTier[] = Array.isArray(data?.ownedTiers) ? data.ownedTiers.filter(isPaidTier) : [];
   return { orders, ownedTiers };
 }
 

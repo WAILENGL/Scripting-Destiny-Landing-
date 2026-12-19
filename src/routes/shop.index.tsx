@@ -11,13 +11,16 @@ import {
   UserCheck,
 } from "lucide-react";
 import {
+  FALLBACK_CATALOG,
   formatMoney,
+  getCatalog,
   getIntakeDetails,
-  getPrices,
   recallIntake,
   rememberIntake,
+  type CatalogProduct,
   type IntakeDetails,
-  type Prices,
+  type PaidTier,
+  type ProductCatalog,
 } from "@/shop/orders";
 
 export const Route = createFileRoute("/shop/")({
@@ -33,7 +36,7 @@ export const Route = createFileRoute("/shop/")({
 
 function ShopCatalogPage() {
   const { intake } = Route.useSearch();
-  const [prices, setPrices] = useState<Prices | null>(null);
+  const [catalog, setCatalog] = useState<ProductCatalog>(FALLBACK_CATALOG);
   const [savedIntake, setSavedIntake] = useState<IntakeDetails | null>(null);
 
   const effectiveIntakeId = useMemo(() => {
@@ -44,18 +47,41 @@ function ShopCatalogPage() {
 
   useEffect(() => {
     let alive = true;
-    getPrices().then((p) => alive && setPrices(p)).catch(() => {});
+    getCatalog()
+      .then((c) => {
+        if (alive) setCatalog(c);
+      })
+      .catch(() => {});
     if (effectiveIntakeId) {
       rememberIntake(effectiveIntakeId);
       getIntakeDetails(effectiveIntakeId)
         .then((d) => alive && d && setSavedIntake(d))
         .catch(() => {});
     }
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [effectiveIntakeId]);
 
-  const currency = prices?.currency || "usd";
+  const currency = catalog.currency || "usd";
   const searchObj = effectiveIntakeId ? { intake: effectiveIntakeId } : {};
+
+  const bundleProduct = catalog.byTier.bundle_2027 ?? null;
+  const annualProduct = catalog.byTier.annual ?? null;
+  const blueprintProducts = useMemo(() => {
+    const tiers: PaidTier[] = ["standard", "premium", "consult"];
+    return tiers
+      .map((t) => catalog.byTier[t])
+      .filter((p): p is CatalogProduct => Boolean(p))
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+  }, [catalog]);
+
+  const lowestBlueprintCents = useMemo(() => {
+    if (blueprintProducts.length === 0) return null;
+    return Math.min(...blueprintProducts.map((p) => p.priceCents));
+  }, [blueprintProducts]);
+
+  const showTwoColumnGrid = blueprintProducts.length > 0 && Boolean(annualProduct);
 
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
@@ -108,124 +134,180 @@ function ShopCatalogPage() {
         </div>
       )}
 
-      {/* Featured Holiday Bundle Banner */}
-      <section className="rounded-sm border border-brand-gold/50 bg-gradient-to-br from-bg-panel via-bg-panel to-brand-gold/10 p-6 sm:p-8 shadow-xl">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2.5 max-w-xl">
-            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-emerald-400">
-              <Gift className="w-3.5 h-3.5" />
-              <span>Christmas Holiday Bundle · Save 20%</span>
+      {/* Featured Holiday Bundle Banner (hidden if bundle_2027 is inactive in CMS) */}
+      {bundleProduct && (
+        <section className="rounded-sm border border-brand-gold/50 bg-gradient-to-br from-bg-panel via-bg-panel to-brand-gold/10 p-6 sm:p-8 shadow-xl">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2.5 max-w-xl">
+              {bundleProduct.badge && (
+                <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-emerald-400">
+                  <Gift className="w-3.5 h-3.5" />
+                  <span>{bundleProduct.badge}</span>
+                </div>
+              )}
+              <h2 className="font-display text-2xl sm:text-3xl font-normal text-text-main">
+                {bundleProduct.name}
+              </h2>
+              <p className="text-sm text-text-dim leading-relaxed">
+                {bundleProduct.description || bundleProduct.summary}
+              </p>
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-normal text-text-main">
-              2027 Complete Clarity Bundle
-            </h2>
-            <p className="text-sm text-text-dim leading-relaxed">
-              Get BOTH our <strong className="text-text-main">24-Page Full Life Strategy Dossier</strong> ($49.99 value) and your personalized{" "}
-              <strong className="text-text-main">2027 Annual BaZi Forecast</strong> ($29.97 value) together — for yourself or scheduled as a Christmas morning gift.
-            </p>
-          </div>
-          <div className="flex flex-col items-start md:items-end gap-2.5 shrink-0">
-            <div className="flex items-baseline gap-2.5">
-              <span className="font-display text-3xl text-brand-gold">
-                {formatMoney(prices?.bundle_2027 ?? 6396, currency)}
-              </span>
-              <span className="text-sm text-text-dim line-through">{formatMoney(7996, currency)}</span>
+            <div className="flex flex-col items-start md:items-end gap-2.5 shrink-0">
+              <div className="flex items-baseline gap-2.5">
+                <span className="font-display text-3xl text-brand-gold">
+                  {formatMoney(bundleProduct.priceCents, currency)}
+                </span>
+                {bundleProduct.compareAtCents !== null &&
+                  bundleProduct.compareAtCents > bundleProduct.priceCents && (
+                    <span className="text-sm text-text-dim line-through">
+                      {formatMoney(bundleProduct.compareAtCents, currency)}
+                    </span>
+                  )}
+              </div>
+              <Link
+                to="/shop/$slug"
+                params={{ slug: "holiday-bundle" }}
+                search={searchObj}
+                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 rounded-sm bg-brand-gold text-bg-dark font-semibold text-sm hover:brightness-105 transition-all"
+              >
+                <span>Order or Gift Bundle</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
-            <Link
-              to="/shop/$slug"
-              params={{ slug: "holiday-bundle" }}
-              search={searchObj}
-              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 rounded-sm bg-brand-gold text-bg-dark font-semibold text-sm hover:brightness-105 transition-all"
-            >
-              <span>Order or Gift Bundle</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* 2-Product Storefront Grid */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Product 1: Life Strategy Blueprint */}
-        <div className="rounded-sm border border-border-main bg-bg-panel p-6 sm:p-7 flex flex-col justify-between space-y-6 hover:border-brand-gold/50 transition-colors">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-brand-gold">
-                <Compass className="w-3.5 h-3.5" />
-                <span>Natal Chart &amp; 10-Year Cycles</span>
-              </span>
-              <span className="text-xs text-text-dim">From {formatMoney(prices?.standard ?? 1599, currency)}</span>
+      {(blueprintProducts.length > 0 || annualProduct) && (
+        <section
+          className={`grid grid-cols-1 gap-6 ${showTwoColumnGrid ? "md:grid-cols-2" : "max-w-xl mx-auto"}`}
+        >
+          {/* Product 1: Life Strategy Blueprint (hidden if all 3 blueprint tiers are inactive in CMS) */}
+          {blueprintProducts.length > 0 && (
+            <div className="rounded-sm border border-border-main bg-bg-panel p-6 sm:p-7 flex flex-col justify-between space-y-6 hover:border-brand-gold/50 transition-colors">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-brand-gold">
+                    <Compass className="w-3.5 h-3.5" />
+                    <span>Natal Chart &amp; 10-Year Cycles</span>
+                  </span>
+                  {lowestBlueprintCents !== null && (
+                    <span className="text-xs text-text-dim">
+                      From {formatMoney(lowestBlueprintCents, currency)}
+                    </span>
+                  )}
+                </div>
+                <h2 className="font-display text-2xl font-normal text-text-main">
+                  The Life Strategy Blueprint
+                </h2>
+                <p className="text-sm text-text-dim leading-relaxed">
+                  Your complete natal wiring, elemental balance, career &amp; relationship playbooks, and 10-year Luck Cycle roadmap. Choose from:
+                </p>
+                <ul className="space-y-2 text-xs text-text-main">
+                  {blueprintProducts.map((p, idx) => (
+                    <li
+                      key={p.tier}
+                      className={`flex items-baseline justify-between gap-2 ${
+                        idx < blueprintProducts.length - 1 ? "border-b border-border-main/60 pb-2" : ""
+                      }`}
+                    >
+                      <span>
+                        {p.name}
+                        {p.tagline ? (
+                          <span className="text-text-dim"> · {p.tagline}</span>
+                        ) : null}
+                      </span>
+                      <span className="inline-flex items-baseline gap-1.5 shrink-0">
+                        {p.compareAtCents !== null && p.compareAtCents > p.priceCents && (
+                          <span className="text-text-dim line-through">
+                            {formatMoney(p.compareAtCents, currency)}
+                          </span>
+                        )}
+                        <strong className="text-brand-gold">{formatMoney(p.priceCents, currency)}</strong>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <Link
+                to="/shop/$slug"
+                params={{ slug: "life-blueprint" }}
+                search={searchObj}
+                className="w-full min-h-[46px] px-5 rounded-sm bg-brand-gold text-bg-dark font-semibold text-sm inline-flex items-center justify-center gap-2 hover:brightness-105 transition-all"
+              >
+                <span>Explore Life Blueprints</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
-            <h2 className="font-display text-2xl font-normal text-text-main">
-              The Life Strategy Blueprint
-            </h2>
-            <p className="text-sm text-text-dim leading-relaxed">
-              Your complete natal wiring, elemental balance, career &amp; relationship playbooks, and 10-year Luck Cycle roadmap. Choose from:
-            </p>
-            <ul className="space-y-2 text-xs text-text-main">
-              <li className="flex justify-between border-b border-border-main/60 pb-2">
-                <span>Standard Reading (12-page PDF)</span>
-                <strong className="text-brand-gold">{formatMoney(prices?.standard ?? 1599, currency)}</strong>
-              </li>
-              <li className="flex justify-between border-b border-border-main/60 pb-2">
-                <span>Full Strategy Dossier (24-page PDF)</span>
-                <strong className="text-brand-gold">{formatMoney(prices?.premium ?? 3999, currency)}</strong>
-              </li>
-              <li className="flex justify-between">
-                <span>7-Day Private Email Consultation + Full PDF</span>
-                <strong className="text-brand-gold">{formatMoney(prices?.consult ?? 15900, currency)}</strong>
-              </li>
-            </ul>
-          </div>
+          )}
 
-          <Link
-            to="/shop/$slug"
-            params={{ slug: "life-blueprint" }}
-            search={searchObj}
-            className="w-full min-h-[46px] px-5 rounded-sm bg-brand-gold text-bg-dark font-semibold text-sm inline-flex items-center justify-center gap-2 hover:brightness-105 transition-all"
-          >
-            <span>Explore Life Blueprints</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
+          {/* Product 2: 2027 Annual BaZi Forecast (hidden if annual is inactive in CMS) */}
+          {annualProduct && (
+            <div className="rounded-sm border border-border-main bg-bg-panel p-6 sm:p-7 flex flex-col justify-between space-y-6 hover:border-brand-gold/50 transition-colors">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  {annualProduct.badge ? (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
+                      <Calendar className="w-3.5 h-3.5" />
+                      <span>{annualProduct.badge}</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-brand-gold">
+                      <Calendar className="w-3.5 h-3.5" />
+                      <span>{annualProduct.tagline || "Year-Ahead Forecast"}</span>
+                    </span>
+                  )}
+                  <span className="inline-flex items-baseline gap-1.5 text-xs shrink-0">
+                    {annualProduct.compareAtCents !== null &&
+                      annualProduct.compareAtCents > annualProduct.priceCents && (
+                        <span className="text-text-dim line-through">
+                          {formatMoney(annualProduct.compareAtCents, currency)}
+                        </span>
+                      )}
+                    <span className="font-semibold text-brand-gold">
+                      {formatMoney(annualProduct.priceCents, currency)}
+                    </span>
+                  </span>
+                </div>
+                <h2 className="font-display text-2xl font-normal text-text-main">
+                  {annualProduct.name}
+                </h2>
+                <p className="text-sm text-text-dim leading-relaxed">
+                  {annualProduct.summary || annualProduct.description}
+                </p>
+                {annualProduct.sections.length > 0 && (
+                  <ul className="space-y-2 text-xs text-text-main">
+                    {annualProduct.sections.map((section, idx) => (
+                      <li
+                        key={section}
+                        className={
+                          idx < annualProduct.sections.length - 1
+                            ? "border-b border-border-main/60 pb-2"
+                            : ""
+                        }
+                      >
+                        • {section}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
 
-        {/* Product 2: 2027 Annual BaZi Forecast */}
-        <div className="rounded-sm border border-border-main bg-bg-panel p-6 sm:p-7 flex flex-col justify-between space-y-6 hover:border-brand-gold/50 transition-colors">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
-                <Calendar className="w-3.5 h-3.5" />
-                <span>Year-Ahead · 20% Off</span>
-              </span>
-              <span className="inline-flex items-baseline gap-1.5 text-xs">
-                <span className="text-text-dim line-through">{formatMoney(3746, currency)}</span>
-                <span className="font-semibold text-brand-gold">{formatMoney(prices?.annual ?? 2997, currency)}</span>
-              </span>
+              <Link
+                to="/shop/$slug"
+                params={{ slug: "2027-annual-forecast" }}
+                search={searchObj}
+                className="w-full min-h-[46px] px-5 rounded-sm border border-brand-gold text-brand-gold font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-brand-gold hover:text-bg-dark transition-all"
+              >
+                <span>Order or Gift 2027 Forecast</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
-            <h2 className="font-display text-2xl font-normal text-text-main">
-              2027 Annual BaZi Forecast
-            </h2>
-            <p className="text-sm text-text-dim leading-relaxed">
-              Your tactical, month-by-month 2027 timing forecast — tailored directly to your 2027 career, business, relocation, or relationship priorities.
-            </p>
-            <ul className="space-y-2 text-xs text-text-main">
-              <li className="border-b border-border-main/60 pb-2">• Zero-Jargon 2027 Executive Scorecard (Page 2)</li>
-              <li className="border-b border-border-main/60 pb-2">• One-Page 3×4 Monthly Action Grid with vertical element pillars</li>
-              <li>• 12 full-page monthly deep dives (PUSH / PIVOT / CONSOLIDATE / DEFENSE)</li>
-            </ul>
-          </div>
-
-          <Link
-            to="/shop/$slug"
-            params={{ slug: "2027-annual-forecast" }}
-            search={searchObj}
-            className="w-full min-h-[46px] px-5 rounded-sm border border-brand-gold text-brand-gold font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-brand-gold hover:text-bg-dark transition-all"
-          >
-            <span>Order or Gift 2027 Forecast</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </section>
+          )}
+        </section>
+      )}
 
       {/* Free Blueprint Teaser */}
       <div className="text-center pt-2 text-xs text-text-dim">

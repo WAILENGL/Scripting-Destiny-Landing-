@@ -14,9 +14,11 @@ import {
 import { trackPurchase } from '@/lib/analytics';
 
 const FALLBACK_TIER_USD: Record<PaidTier, number> = {
-  standard: 19.99,
-  premium: 49.99,
-  consult: 199
+  standard: 15.99,
+  premium: 39.99,
+  consult: 159,
+  annual: 29.97,
+  bundle_2027: 63.96
 };
 
 interface CheckoutReturnProps {
