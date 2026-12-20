@@ -7,6 +7,7 @@ import {
   Download,
   Edit3,
   FileText,
+  Gift,
   Loader2,
   Lock,
   Mail,
@@ -40,6 +41,7 @@ import {
   validatePromoCode,
   type CatalogProduct,
   type Discount,
+  type GiftCheckoutPayload,
   type IntakeDetails,
   type PaidTier,
   type ProductCatalog,
@@ -151,6 +153,18 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
 
   // Pre-fill from local survey draft if the visitor already entered details in the onboarding flow
   const [initialDraft] = useState(() => loadOnboardingDraft());
+
+  // Gift voucher state (recipient enters their own birth details via single-use $0 claim link)
+  const [isGift, setIsGift] = useState(false);
+  const [senderName, setSenderName] = useState('');
+  const [senderEmail, setSenderEmail] = useState('');
+  const [recipientName, setRecipientName] = useState('');
+  const [recipientEmail, setRecipientEmail] = useState('');
+  const [giftMessage, setGiftMessage] = useState('');
+  const [giftTheme, setGiftTheme] = useState<'christmas' | 'classic'>('christmas');
+  const [scheduleGift, setScheduleGift] = useState(false);
+  const [deliverDate, setDeliverDate] = useState('2026-12-25');
+  const [deliverTimezone, setDeliverTimezone] = useState('Asia/Singapore');
 
   // Selected tier + form state
   const [selectedTier, setSelectedTier] = useState<PaidTier | null>(null);
@@ -612,6 +626,81 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
     window.setTimeout(() => {
       formSectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     }, 50);
+  };
+
+  /** Gift voucher submission for Life Blueprint tiers (recipient enters own birth details for $0). */
+  const handleGiftCheckout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!selectedTier) return setError('Please select a reading tier above to proceed.');
+    if (catalog.fromLiveApi && !catalog.byTier[selectedTier]) {
+      return setError('This reading is currently unavailable for purchase.');
+    }
+    if (!recipientName.trim()) return setError("Please enter the recipient's name.");
+    if (!EMAIL_RE.test(recipientEmail.trim())) return setError("Please enter a valid recipient email address.");
+    if (!senderName.trim()) return setError('Please enter your name so they know who the gift is from.');
+    if (!EMAIL_RE.test(senderEmail.trim())) {
+      return setError('Please enter your email address for the Stripe receipt & delivery confirmation.');
+    }
+
+    setBusyTier(selectedTier);
+    try {
+      let deliverAt: string | undefined;
+      let deliverDisplay: string | undefined;
+      if (scheduleGift && /^\d{4}-\d{2}-\d{2}$/.test(deliverDate)) {
+        const offsets: Record<string, string> = {
+          'Asia/Singapore': '+08:00',
+          'Asia/Hong_Kong': '+08:00',
+          'Asia/Tokyo': '+09:00',
+          'Australia/Sydney': '+11:00',
+          'Europe/London': '+00:00',
+          'America/New_York': '-05:00',
+          'America/Los_Angeles': '-08:00',
+        };
+        const iso = `${deliverDate}T08:00:00${offsets[deliverTimezone] || '+08:00'}`;
+        const ts = Date.parse(iso);
+        if (Number.isFinite(ts) && ts > Date.now() + 60_000) {
+          deliverAt = new Date(ts).toISOString();
+          deliverDisplay = `${deliverDate} at 8:00 AM (${deliverTimezone})`;
+        }
+      }
+      const giftPayload: GiftCheckoutPayload = {
+        isGift: true,
+        mode: 'voucher',
+        senderName: senderName.trim(),
+        senderEmail: senderEmail.trim().toLowerCase(),
+        recipientName: recipientName.trim(),
+        recipientEmail: recipientEmail.trim().toLowerCase(),
+        message: giftMessage.trim() || undefined,
+        theme: giftTheme,
+        ...(deliverAt ? { deliverAt, deliverTimezone, deliverDisplay } : {}),
+      };
+      const effectiveDiscountCode = appliedPromo?.code || undefined;
+      const { url } = await startDirectCheckout(
+        {
+          name: recipientName.trim(),
+          gender: 'M',
+          birthDate: '',
+          unknownBirthTime: true,
+          city: '',
+          longitude: 0,
+          timezone: 'UTC',
+          language: reportLanguage,
+        },
+        recipientEmail.trim().toLowerCase(),
+        false,
+        selectedTier,
+        {
+          returnTo: 'shop',
+          gift: giftPayload,
+          ...(effectiveDiscountCode ? { discountCode: effectiveDiscountCode } : {}),
+        }
+      );
+      window.location.assign(url);
+    } catch (err: any) {
+      setError(err?.message || 'The payment page could not be opened. Please try again.');
+      setBusyTier(null);
+    }
   };
 
   /** Form submission for new shop buyers or returning buyers who edited their birth details / focus. */
@@ -1257,7 +1346,201 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
             </div>
           </div>
 
-          {usingSavedIntake ? (
+          {/* Send as a Gift? Toggle (Voucher Link Mode — no birth details needed!) */}
+          <div className="rounded-sm border border-brand-gold/35 bg-brand-gold/5 p-4 flex items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <Gift className="w-5 h-5 text-brand-gold shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <div className="text-sm font-semibold text-text-main">Send as a Gift?</div>
+                <p className="text-xs text-text-dim mt-0.5">
+                  Sends a private gift voucher link — <span className="text-emerald-300 font-medium">no birth details needed</span>. Add a personal note, choose Christmas or Classic styling, and optionally schedule delivery for 8:00 AM on Christmas Day.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isGift}
+              onClick={() => {
+                setIsGift((prev) => !prev);
+                setError(null);
+              }}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+                isGift ? 'bg-brand-gold' : 'bg-bg-dark border-border-main'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-bg-dark shadow transition ${
+                  isGift ? 'translate-x-5' : 'translate-x-0 bg-text-dim'
+                }`}
+              />
+            </button>
+          </div>
+
+          {isGift ? (
+            <form onSubmit={handleGiftCheckout} className="space-y-4">
+              <div className="rounded-sm border border-emerald-500/35 bg-emerald-950/25 p-3.5 text-xs text-[#d6e7dc] leading-relaxed">
+                <strong className="text-emerald-300">No birth time needed!</strong> We&apos;ll email{' '}
+                <strong>{recipientName.trim() || 'your recipient'}</strong> a private single-use link to enter their own birth date, time &amp; city and claim their{' '}
+                <strong>{getProduct(selectedTier).name}</strong> for <strong>$0.00</strong>.
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-text-dim mb-1">Your Name (Sender)</label>
+                  <input
+                    type="text"
+                    required
+                    value={senderName}
+                    onChange={(e) => setSenderName(e.target.value)}
+                    placeholder="e.g. Alex"
+                    className="w-full rounded-sm border border-border-main bg-bg-dark px-3 py-2 text-sm text-text-main focus:outline-none focus:border-brand-gold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-text-dim mb-1">Your Email (Receipt)</label>
+                  <input
+                    type="email"
+                    required
+                    value={senderEmail}
+                    onChange={(e) => setSenderEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full rounded-sm border border-border-main bg-bg-dark px-3 py-2 text-sm text-text-main focus:outline-none focus:border-brand-gold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-text-dim mb-1">Recipient&apos;s Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={recipientName}
+                    onChange={(e) => setRecipientName(e.target.value)}
+                    placeholder="e.g. Sarah"
+                    className="w-full rounded-sm border border-border-main bg-bg-dark px-3 py-2 text-sm text-text-main focus:outline-none focus:border-brand-gold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-text-dim mb-1">Recipient&apos;s Email</label>
+                  <input
+                    type="email"
+                    required
+                    value={recipientEmail}
+                    onChange={(e) => setRecipientEmail(e.target.value)}
+                    placeholder="friend@example.com"
+                    className="w-full rounded-sm border border-border-main bg-bg-dark px-3 py-2 text-sm text-text-main focus:outline-none focus:border-brand-gold"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs text-text-dim">Personal Note (Optional)</label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setGiftMessage(
+                        'Wishing you a calm, clear, and joyful year ahead. Hoping this reading brings some helpful perspective for your next chapter — open it whenever you feel like it!'
+                      )
+                    }
+                    className="text-[11px] text-brand-gold hover:underline cursor-pointer"
+                  >
+                    Use warm template
+                  </button>
+                </div>
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={giftMessage}
+                  onChange={(e) => setGiftMessage(e.target.value)}
+                  placeholder="Write a personal note to appear inside their gift email..."
+                  className="w-full rounded-sm border border-border-main bg-bg-dark px-3 py-2 text-xs text-text-main leading-relaxed focus:outline-none focus:border-brand-gold"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                <div className="flex items-center gap-2">
+                  {(['christmas', 'classic'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setGiftTheme(t)}
+                      className={`px-3 py-1.5 rounded-sm border text-xs font-medium cursor-pointer ${
+                        giftTheme === t
+                          ? 'border-brand-gold bg-brand-gold/15 text-brand-gold'
+                          : 'border-border-main bg-bg-dark text-text-dim'
+                      }`}
+                    >
+                      {t === 'christmas' ? 'Christmas Theme' : 'Classic Theme'}
+                    </button>
+                  ))}
+                </div>
+                <label className="inline-flex items-center gap-2 text-xs text-text-dim cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={scheduleGift}
+                    onChange={(e) => setScheduleGift(e.target.checked)}
+                    className="accent-brand-gold"
+                  />
+                  <span>Schedule delivery date (8:00 AM)</span>
+                </label>
+              </div>
+
+              {scheduleGift && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-sm border border-border-main bg-bg-dark/60 p-3">
+                  <div>
+                    <label className="block text-[11px] text-text-dim mb-1">Delivery Date</label>
+                    <input
+                      type="date"
+                      value={deliverDate}
+                      onChange={(e) => setDeliverDate(e.target.value)}
+                      className="w-full rounded-sm border border-border-main bg-bg-panel px-3 py-2 text-xs text-text-main focus:outline-none focus:border-brand-gold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-text-dim mb-1">Timezone (8:00 AM local)</label>
+                    <select
+                      value={deliverTimezone}
+                      onChange={(e) => setDeliverTimezone(e.target.value)}
+                      className="w-full rounded-sm border border-border-main bg-bg-panel px-3 py-2 text-xs text-text-main focus:outline-none focus:border-brand-gold"
+                    >
+                      <option value="Asia/Singapore">Singapore / HK / MY (GMT+8)</option>
+                      <option value="Asia/Tokyo">Tokyo / Seoul (GMT+9)</option>
+                      <option value="Australia/Sydney">Sydney / Melbourne (AEDT)</option>
+                      <option value="Europe/London">London (GMT)</option>
+                      <option value="America/New_York">New York (EST)</option>
+                      <option value="America/Los_Angeles">Los Angeles (PST)</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {error && (
+                <p role="alert" className="text-sm text-fire-yang">
+                  {error}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={busyTier !== null}
+                className="w-full min-h-[48px] px-6 rounded-sm bg-brand-gold text-bg-dark font-semibold text-sm inline-flex items-center justify-center gap-2 hover:brightness-105 transition-all disabled:opacity-60 cursor-pointer"
+              >
+                {busyTier ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    <span>Opening Secure Checkout...</span>
+                  </>
+                ) : (
+                  <>
+                    <Gift className="w-4 h-4" aria-hidden="true" />
+                    <span>
+                      Continue to Checkout (Gift) · {priceDisplay(selectedTier) || formatMoney(getProduct(selectedTier).priceCents, currency)} →
+                    </span>
+                  </>
+                )}
+              </button>
+            </form>
+          ) : usingSavedIntake ? (
             /* Confirmed details view for returning users with an intake link */
             <div className="space-y-5">
               <div className="p-4 sm:p-5 rounded-xs border border-brand-gold/40 bg-bg-dark/80 space-y-4">
