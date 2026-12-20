@@ -174,7 +174,7 @@ export const FALLBACK_CATALOG_PRODUCTS: CatalogProduct[] = [
   {
     tier: 'premium',
     name: TIER_INFO.premium.name,
-    badge: 'Most Popular · 20% Off',
+    badge: 'Most Popular',
     tagline: '24-Page Full Life Strategy Dossier',
     summary: TIER_INFO.premium.summary,
     description: 'Best for career pivots, relationship clarity, and 3-year strategic timing.',
@@ -187,7 +187,7 @@ export const FALLBACK_CATALOG_PRODUCTS: CatalogProduct[] = [
   {
     tier: 'consult',
     name: TIER_INFO.consult.name,
-    badge: '1-on-1 Advisory · Save $40',
+    badge: '1-on-1 Advisory',
     tagline: 'Full Reading PDF + 7 Business Days Direct Q&A',
     summary: TIER_INFO.consult.summary,
     description: 'Best for major life decisions and direct, unhurried back-and-forth across any timezone.',
@@ -200,8 +200,8 @@ export const FALLBACK_CATALOG_PRODUCTS: CatalogProduct[] = [
   {
     tier: 'annual',
     name: TIER_INFO.annual.name,
-    badge: '2027 Forecast · 20% Holiday Off',
-    tagline: 'Year-Ahead · 20% Off',
+    badge: '2027 Forecast',
+    tagline: 'Year-Ahead Forecast',
     summary: TIER_INFO.annual.summary,
     description:
       'Know exactly when to press the gas, pivot, consolidate, or play defense across every solar month of 2027 — calibrated to your True Solar Time birth chart and your personal 2027 priorities.',

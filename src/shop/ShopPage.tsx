@@ -91,13 +91,13 @@ const TIER_META: Record<PaidTier, { badge?: string; delivery: string; idealFor: 
     idealFor: 'Best for understanding your core wiring, elemental balance, and 10-year luck cycles.'
   },
   premium: {
-    badge: 'Most Popular · 20% Off',
+    badge: 'Most Popular',
     shortLabel: 'Full',
     delivery: 'Instant download · Emailed within minutes (typically 2–5 mins)',
     idealFor: 'Best for career pivots, relationship clarity, and 3-year strategic timing.'
   },
   consult: {
-    badge: '1-on-1 Advisory · Save $40',
+    badge: '1-on-1 Advisory',
     shortLabel: '7-Day Consult',
     delivery: 'Full PDF within minutes · Personally audited review & bespoke analysis by Blake Leung within 10 business days (7 Business Days back-and-forth; Mon–Fri, weekends excluded)',
     idealFor: 'Best for major life decisions and direct, unhurried back-and-forth across any timezone.'
@@ -109,7 +109,7 @@ const TIER_META: Record<PaidTier, { badge?: string; delivery: string; idealFor: 
     idealFor: 'Best for month-by-month 2027 timing, action grid, and navigating your key 2027 priorities.'
   },
   bundle_2027: {
-    badge: 'Holiday Bundle · 20% Off',
+    badge: 'Best Value Bundle',
     shortLabel: '2027 Bundle',
     delivery: 'Both PDFs emailed together within minutes (or scheduled for Christmas morning at 8:00 AM)',
     idealFor: 'Best value: full 90-year Life Strategy Dossier + 2027 Annual BaZi Forecast together.'
@@ -712,8 +712,8 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
       {/* Editorial Hero */}
       <section className="text-center space-y-4 pt-2 sm:pt-5">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-brand-gold/50 bg-brand-gold/10 text-xs font-bold uppercase tracking-[0.16em] text-brand-gold shadow-sm">
-          <Sparkles className="w-3.5 h-3.5 text-brand-gold animate-pulse" aria-hidden="true" />
-          <span>Holiday Season Sale · 20% Off All Readings (USD)</span>
+          <Sparkles className="w-3.5 h-3.5 text-brand-gold" aria-hidden="true" />
+          <span>Classical BaZi · True Solar Time (USD)</span>
         </div>
         <h1 className="font-display text-3xl sm:text-5xl font-light text-text-main tracking-tight normal-case border-0 pb-0 mt-0 max-w-none leading-[1.12]">
           Commission Your Destiny Blueprint
@@ -722,17 +722,6 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
           Every report is computed to True Solar Time and written specifically for your Four Pillars—delivered as a
           keepsake PDF straight to your inbox within minutes.
         </p>
-
-        {/* Holiday Season 20% Off Callout Box */}
-        <div className="max-w-xl mx-auto p-3.5 rounded-sm border border-brand-gold/50 bg-gradient-to-r from-brand-gold/10 via-bg-panel to-brand-gold/10 text-center space-y-1 shadow-xl">
-          <div className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-brand-gold">
-            <Sparkles className="w-3.5 h-3.5 text-brand-gold" aria-hidden="true" />
-            <span>Holiday Season Special · Limited Time</span>
-          </div>
-          <p className="text-xs sm:text-sm text-text-main font-medium leading-relaxed">
-            Enjoy <strong>20% off all readings and 1-on-1 consultations</strong> for the holiday season. <strong className="text-brand-gold underline decoration-brand-gold/60">Enter the new year with clear timing and a personal strategy blueprint.</strong>
-          </p>
-        </div>
 
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-1 text-xs text-text-dim">
           <span className="inline-flex items-center gap-1.5">
@@ -898,9 +887,6 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 px-1 text-xs text-text-dim">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-text-main">Step 1: Choose Your Reading Tier</span>
-            <span className="px-2 py-0.5 rounded-xs bg-brand-gold/15 border border-brand-gold/40 text-[10px] font-bold text-brand-gold uppercase tracking-wider">
-              20% Off Holiday Sale
-            </span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5" aria-label="Guaranteed safe checkout and accepted payment methods">
             <span className="h-6 px-2 rounded-[4px] bg-[#2c3144] border border-[#3e455e] inline-flex items-center gap-1 text-[10px] text-white/85">
