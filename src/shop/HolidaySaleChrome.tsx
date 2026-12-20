@@ -1,5 +1,7 @@
 import React from "react";
 import { Gift, Sparkles } from "lucide-react";
+import christmasBannerImg from "@/assets/christmas-sale-banner.jpg";
+import eoyBannerImg from "@/assets/eoy-sale-banner.jpg";
 
 export interface SeasonalSale {
   id: "christmas_50" | "eoy_30";
@@ -107,90 +109,6 @@ export function HolidaySnow({ sale }: { sale?: SeasonalSale | null }) {
   );
 }
 
-/** Tasteful SVG Santa Hat perched on the top-left curve of the Christmas banner. */
-function SantaHatSvg({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 64 64"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      className={className}
-    >
-      <path
-        d="M11 43C14 23 28 11 45 14C50 15 54 19 55 24C47 20 39 23 36 31C35 35 36 39 39 43H11Z"
-        fill="#a92232"
-        stroke="#dfb76c"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M21 37C24 25 32 19 42 18"
-        stroke="#d64152"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <rect
-        x="7"
-        y="40"
-        width="36"
-        height="10"
-        rx="5"
-        fill="#f7f4ed"
-        stroke="#dfb76c"
-        strokeWidth="1.4"
-      />
-      <circle
-        cx="55"
-        cy="25"
-        r="5.5"
-        fill="#f7f4ed"
-        stroke="#dfb76c"
-        strokeWidth="1.4"
-      />
-    </svg>
-  );
-}
-
-/** Organic curved evergreen flourish accents to soften the banner silhouette. */
-function BotanicalFlourishSvg({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 180 120"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      className={className}
-    >
-      <path
-        d="M12 108C44 82 78 66 158 58"
-        stroke="#dfb76c"
-        strokeOpacity="0.28"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M26 94C30 78 44 68 62 66C52 78 42 89 26 94Z"
-        fill="#228b57"
-        fillOpacity="0.28"
-      />
-      <path
-        d="M64 76C72 58 90 50 110 52C96 66 82 75 64 76Z"
-        fill="#2ea56a"
-        fillOpacity="0.22"
-      />
-      <path
-        d="M52 84C68 88 86 92 104 86C88 79 70 78 52 84Z"
-        fill="#1c6f46"
-        fillOpacity="0.28"
-      />
-      <circle cx="96" cy="54" r="2.2" fill="#dfb76c" fillOpacity="0.55" />
-      <circle cx="122" cy="60" r="1.8" fill="#dfb76c" fillOpacity="0.45" />
-      <circle cx="72" cy="70" r="1.8" fill="#c93647" fillOpacity="0.65" />
-    </svg>
-  );
-}
-
 export function HolidaySaleBanner({
   sale,
   compact = false,
@@ -202,23 +120,41 @@ export function HolidaySaleBanner({
   if (!active) return null;
 
   const isXmas = active.id === "christmas_50";
+  const bgImg = isXmas ? christmasBannerImg : eoyBannerImg;
 
   if (compact) {
     return (
       <div
-        className={`relative rounded-2xl sm:rounded-full border px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow-lg ${
-          isXmas
-            ? "border-[#2e8555]/60 bg-gradient-to-r from-[#0e2d1f] via-[#133b28] to-[#0c261a]"
-            : "border-brand-gold/45 bg-gradient-to-r from-[#1f1b13] via-[#191a21] to-[#131820]"
+        className={`relative overflow-hidden rounded-2xl border px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xl ${
+          isXmas ? "border-brand-gold/45" : "border-brand-gold/40"
         }`}
       >
-        <div className="flex items-center gap-2.5 text-xs">
+        <img
+          src={bgImg}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#071911]/85 via-[#071911]/75 to-[#071911]/85"
+          style={
+            !isXmas
+              ? {
+                  background:
+                    "linear-gradient(90deg, rgba(10,13,20,0.88) 0%, rgba(10,13,20,0.74) 50%, rgba(10,13,20,0.88) 100%)",
+                }
+              : undefined
+          }
+        />
+
+        <div className="relative z-10 flex items-center gap-2.5 text-xs sm:text-[13px]">
           {isXmas ? (
-            <SantaHatSvg className="w-6 h-6 -mt-0.5 shrink-0 -rotate-12" />
+            <Gift className="w-4 h-4 text-brand-gold shrink-0" />
           ) : (
             <Sparkles className="w-4 h-4 text-brand-gold shrink-0" />
           )}
-          <span className="text-[#f5f2eb]">
+          <span className="text-[#f7f4ed] drop-shadow-sm">
             <strong className="text-brand-gold">
               {isXmas ? "Christmas Sale · 50% Off" : "End-of-Year Sale · 30% Off"}
             </strong>{" "}
@@ -228,10 +164,11 @@ export function HolidaySaleBanner({
               : "All prices automatically discounted — ends Jan 1 at 11:59 PM PST."}
           </span>
         </div>
+
         <span
-          className={`px-3.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest shadow-sm ${
+          className={`relative z-10 px-3.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest shadow-md ${
             isXmas
-              ? "bg-[#a92232] text-[#f7f4ed] border border-brand-gold/65"
+              ? "bg-gradient-to-br from-[#a11e2d] via-[#c12739] to-[#871724] text-[#f7f4ed] border border-brand-gold/75"
               : "bg-brand-gold text-bg-dark"
           }`}
         >
@@ -242,62 +179,46 @@ export function HolidaySaleBanner({
   }
 
   return (
-    <div className="relative max-w-3xl mx-auto pt-8 sm:pt-9 pb-1">
-      {/* Ambient soft glow behind the organic pill so it floats off the page */}
+    <div className="relative max-w-4xl mx-auto">
+      {/* Subtle outer ambient shadow/glow */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute -inset-2 rounded-[3rem] blur-2xl opacity-45 ${
+        className={`pointer-events-none absolute -inset-1.5 rounded-3xl blur-2xl opacity-40 ${
           isXmas
-            ? "bg-gradient-to-r from-[#14532d]/60 via-[#dfb76c]/20 to-[#15803d]/50"
-            : "bg-gradient-to-r from-[#dfb76c]/25 via-[#1e293b]/40 to-[#dfb76c]/20"
+            ? "bg-gradient-to-r from-[#0e4028]/70 via-[#dfb76c]/20 to-[#0e4028]/70"
+            : "bg-gradient-to-r from-[#1b2436]/70 via-[#dfb76c]/25 to-[#1b2436]/70"
         }`}
       />
 
-      {/* Santa Hat perched organically on the curved top-left shoulder (Dec 20–25) */}
-      {isXmas && (
-        <SantaHatSvg className="w-14 h-14 sm:w-16 sm:h-16 absolute top-1 left-2 sm:left-6 z-20 -rotate-12 drop-shadow-xl pointer-events-none" />
-      )}
-
-      {/* Prominent Christmas-Red Ribbon Badge breaking the top-right curve for contrast */}
       <div
-        className={`absolute top-0 right-2 sm:right-5 z-20 rotate-3 px-5 py-2.5 sm:px-6 sm:py-3 rounded-2xl shadow-2xl border flex flex-col items-center justify-center leading-none ${
-          isXmas
-            ? "bg-gradient-to-br from-[#9c1d2b] via-[#be2637] to-[#861724] text-[#f7f4ed] border-brand-gold/85"
-            : "bg-brand-gold text-bg-dark border-[#f7f4ed]/40"
+        className={`relative overflow-hidden rounded-3xl border shadow-2xl px-6 py-10 sm:px-16 sm:py-12 text-center ${
+          isXmas ? "border-brand-gold/50" : "border-brand-gold/45"
         }`}
       >
-        <span className="font-display text-xl sm:text-[1.75rem] font-bold tracking-tight whitespace-nowrap">
-          {active.percent}% OFF
-        </span>
-        <span
-          className={`text-[9.5px] sm:text-[10.5px] font-extrabold uppercase tracking-[0.22em] mt-1 ${
-            isXmas ? "text-[#f3dfb0]" : "text-bg-dark/80"
-          }`}
-        >
-          SALE
-        </span>
-      </div>
+        {/* Full-bleed bespoke generated holiday artwork */}
+        <img
+          src={bgImg}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center"
+        />
 
-      {/* Organic Curved Capsule Banner (distinct from the sharp rectangular product cards below) */}
-      <div
-        className={`relative overflow-hidden rounded-[2rem] sm:rounded-[3.25rem] border px-7 pt-9 pb-7 sm:px-11 sm:pt-9 sm:pb-8 text-center shadow-2xl ${
-          isXmas
-            ? "border-[#2e8555]/65 bg-gradient-to-br from-[#0e2d1f] via-[#133b28] to-[#0a2117]"
-            : "border-brand-gold/50 bg-gradient-to-br from-[#1f1b13] via-[#191a21] to-[#131820]"
-        }`}
-      >
-        {/* Subtle organic botanical corner flourishes */}
-        {isXmas && (
-          <>
-            <BotanicalFlourishSvg className="pointer-events-none absolute -bottom-3 -left-4 w-40 h-28 opacity-80" />
-            <BotanicalFlourishSvg className="pointer-events-none absolute -bottom-3 -right-4 w-40 h-28 opacity-80 -scale-x-100" />
-          </>
-        )}
+        {/* Soft radial scrim over the center so typography stays effortless to read */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: isXmas
+              ? "radial-gradient(ellipse 68% 78% at 50% 50%, rgba(6, 26, 18, 0.72) 0%, rgba(6, 26, 18, 0.35) 65%, rgba(6, 26, 18, 0.12) 100%)"
+              : "radial-gradient(ellipse 68% 78% at 50% 50%, rgba(11, 14, 22, 0.72) 0%, rgba(11, 14, 22, 0.32) 65%, rgba(11, 14, 22, 0.12) 100%)",
+          }}
+        />
 
-        <div className="relative z-10 max-w-xl mx-auto space-y-2">
-          <div className="inline-flex items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-gold">
+        {/* Crisp overlaid Scripting Destiny editorial content */}
+        <div className="relative z-10 max-w-xl mx-auto flex flex-col items-center space-y-3.5">
+          <div className="inline-flex items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-brand-gold drop-shadow-sm">
             {isXmas ? (
-              <Gift className="w-3.5 h-3.5 text-emerald-300" />
+              <Gift className="w-3.5 h-3.5 text-[#f3dfb0]" />
             ) : (
               <Sparkles className="w-3.5 h-3.5 text-brand-gold" />
             )}
@@ -308,15 +229,41 @@ export function HolidaySaleBanner({
             </span>
           </div>
 
-          <h2 className="font-display text-2xl sm:text-[1.85rem] font-normal text-[#f7f4ed] leading-snug">
+          <h2 className="font-display text-3xl sm:text-[2.35rem] font-normal text-[#f7f4ed] leading-[1.15] drop-shadow-md">
             {isXmas
               ? "50% Off All Readings, 2027 Forecasts & Bundles"
               : "30% Off All Readings, 2027 Forecasts & Bundles"}
           </h2>
 
-          <p className="text-xs sm:text-[13.5px] text-[#d0dbd4] leading-relaxed">
+          {/* Prominent Christmas-red ribbon callout matching banner scale */}
+          <div
+            className={`inline-flex items-center gap-2.5 px-6 py-2 rounded-full border shadow-xl ${
+              isXmas
+                ? "bg-gradient-to-r from-[#8f1826] via-[#be2536] to-[#8f1826] text-[#f7f4ed] border-brand-gold/80"
+                : "bg-brand-gold text-bg-dark border-[#f7f4ed]/40"
+            }`}
+          >
+            <span className="font-display text-xl sm:text-2xl font-bold tracking-tight leading-none">
+              {active.percent}% OFF
+            </span>
+            <span
+              className={`h-4 w-px ${
+                isXmas ? "bg-brand-gold/60" : "bg-bg-dark/30"
+              }`}
+              aria-hidden="true"
+            />
+            <span
+              className={`text-[10.5px] sm:text-[11px] font-extrabold uppercase tracking-[0.2em] leading-none ${
+                isXmas ? "text-[#f3dfb0]" : "text-bg-dark/85"
+              }`}
+            >
+              {isXmas ? "Christmas Sale" : "EOY Sale"}
+            </span>
+          </div>
+
+          <p className="text-xs sm:text-[13.5px] text-[#e7e2d7] leading-relaxed max-w-lg drop-shadow-sm">
             {isXmas
-              ? "Looking for a meaningful last-minute gift with zero shipping deadlines? Order for yourself or schedule a Christmas morning 8:00 AM gift delivery. Offer ends Dec 25 at 11:59 PM PST."
+              ? "A meaningful gift with zero shipping deadlines. Order for yourself or schedule a Christmas morning 8:00 AM gift delivery. Offer ends Dec 25 at 11:59 PM PST."
               : "Step into 2027 with clarity — every Life Strategy Blueprint, 2027 Annual Forecast, and Bundle is automatically 30% off. Offer ends Jan 1 at 11:59 PM PST."}
           </p>
         </div>
