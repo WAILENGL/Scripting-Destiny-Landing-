@@ -14,7 +14,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { POPULAR_CITIES } from './onboarding';
-import { HolidaySaleBanner } from './HolidaySaleChrome';
+import { getActiveSeasonalSale, HolidaySaleBanner } from './HolidaySaleChrome';
 import {
   FALLBACK_CATALOG,
   formatMoney,
@@ -379,6 +379,11 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
     }
   };
 
+  const activeSale = getActiveSeasonalSale();
+  const saleSavingsCents =
+    activeSale && compareAtCents !== null && compareAtCents > finalCents
+      ? compareAtCents - finalCents
+      : 0;
   const features = displayProduct.sections;
 
   return (
@@ -409,30 +414,37 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
             {displayProduct.name}
           </h1>
 
-          <div className="flex flex-wrap items-baseline gap-3">
-            <span className="font-display text-3xl text-brand-gold">{formatMoney(finalCents, currency)}</span>
-            {appliedPromo && appliedPromo.discountCents > 0 ? (
-              <>
-                <span className="text-sm text-text-dim line-through">
-                  {formatMoney(appliedPromo.listCents, currency)}
-                </span>
-                <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                  {appliedPromo.code} · {appliedPromo.label || `Save ${formatMoney(appliedPromo.discountCents, currency)}`}
-                </span>
-              </>
-            ) : (
-              <>
-                {compareAtCents !== null && (
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-baseline gap-3">
+              <span className="font-display text-3xl text-brand-gold">{formatMoney(finalCents, currency)}</span>
+              {appliedPromo && appliedPromo.discountCents > 0 ? (
+                <>
                   <span className="text-sm text-text-dim line-through">
-                    {formatMoney(compareAtCents, currency)}
+                    {formatMoney(appliedPromo.listCents, currency)}
                   </span>
-                )}
-                {loyaltyCents > 0 && (
                   <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                    Includes {formatMoney(loyaltyCents, currency)} loyalty credit
+                    {appliedPromo.code} · {appliedPromo.label || `Save ${formatMoney(appliedPromo.discountCents, currency)}`}
                   </span>
-                )}
-              </>
+                </>
+              ) : (
+                <>
+                  {compareAtCents !== null && (
+                    <span className="text-sm text-text-dim line-through">
+                      {formatMoney(compareAtCents, currency)}
+                    </span>
+                  )}
+                  {loyaltyCents > 0 && (
+                    <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                      Includes {formatMoney(loyaltyCents, currency)} loyalty credit
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+            {!appliedPromo && activeSale && saleSavingsCents > 0 && (
+              <div className="text-xs font-medium text-emerald-400">
+                Save {formatMoney(saleSavingsCents, currency)} with {activeSale.label}
+              </div>
             )}
           </div>
 

@@ -22,7 +22,7 @@ import {
   type PaidTier,
   type ProductCatalog,
 } from "@/shop/orders";
-import { HolidaySaleBanner } from "@/shop/HolidaySaleChrome";
+import { getActiveSeasonalSale, HolidaySaleBanner } from "@/shop/HolidaySaleChrome";
 
 export const Route = createFileRoute("/shop/")({
   validateSearch: (
@@ -66,6 +66,12 @@ function ShopCatalogPage() {
 
   const currency = catalog.currency || "usd";
   const searchObj = effectiveIntakeId ? { intake: effectiveIntakeId } : {};
+  const activeSale = getActiveSeasonalSale();
+  const saleSavingsText = (priceCents: number, compareAtCents: number | null) => {
+    if (!activeSale || compareAtCents === null || compareAtCents <= priceCents) return null;
+    const saved = compareAtCents - priceCents;
+    return `Save ${formatMoney(saved, currency)} with ${activeSale.label}`;
+  };
 
   const bundleProduct = catalog.byTier.bundle_2027 ?? null;
   const annualProduct = catalog.byTier.annual ?? null;
@@ -156,7 +162,7 @@ function ShopCatalogPage() {
                 {bundleProduct.description || bundleProduct.summary}
               </p>
             </div>
-            <div className="flex flex-col items-start md:items-end gap-2.5 shrink-0">
+            <div className="flex flex-col items-start md:items-end gap-2 shrink-0">
               <div className="flex items-baseline gap-2.5">
                 <span className="font-display text-3xl text-brand-gold">
                   {formatMoney(bundleProduct.priceCents, currency)}
@@ -168,6 +174,11 @@ function ShopCatalogPage() {
                     </span>
                   )}
               </div>
+              {saleSavingsText(bundleProduct.priceCents, bundleProduct.compareAtCents) && (
+                <div className="text-[11.5px] font-medium text-emerald-400">
+                  {saleSavingsText(bundleProduct.priceCents, bundleProduct.compareAtCents)}
+                </div>
+              )}
               <Link
                 to="/shop/$slug"
                 params={{ slug: "holiday-bundle" }}
@@ -222,13 +233,20 @@ function ShopCatalogPage() {
                           <span className="text-text-dim"> · {p.tagline}</span>
                         ) : null}
                       </span>
-                      <span className="inline-flex items-baseline gap-1.5 shrink-0">
-                        {p.compareAtCents !== null && p.compareAtCents > p.priceCents && (
-                          <span className="text-text-dim line-through">
-                            {formatMoney(p.compareAtCents, currency)}
+                      <span className="flex flex-col items-end shrink-0">
+                        <span className="inline-flex items-baseline gap-1.5">
+                          {p.compareAtCents !== null && p.compareAtCents > p.priceCents && (
+                            <span className="text-text-dim line-through">
+                              {formatMoney(p.compareAtCents, currency)}
+                            </span>
+                          )}
+                          <strong className="text-brand-gold">{formatMoney(p.priceCents, currency)}</strong>
+                        </span>
+                        {saleSavingsText(p.priceCents, p.compareAtCents) && (
+                          <span className="text-[10.5px] font-medium text-emerald-400 whitespace-nowrap mt-0.5">
+                            {saleSavingsText(p.priceCents, p.compareAtCents)}
                           </span>
                         )}
-                        <strong className="text-brand-gold">{formatMoney(p.priceCents, currency)}</strong>
                       </span>
                     </li>
                   ))}
@@ -263,16 +281,23 @@ function ShopCatalogPage() {
                       <span>{annualProduct.tagline || "Year-Ahead Forecast"}</span>
                     </span>
                   )}
-                  <span className="inline-flex items-baseline gap-1.5 text-xs shrink-0">
-                    {annualProduct.compareAtCents !== null &&
-                      annualProduct.compareAtCents > annualProduct.priceCents && (
-                        <span className="text-text-dim line-through">
-                          {formatMoney(annualProduct.compareAtCents, currency)}
-                        </span>
-                      )}
-                    <span className="font-semibold text-brand-gold">
-                      {formatMoney(annualProduct.priceCents, currency)}
+                  <span className="flex flex-col items-end shrink-0">
+                    <span className="inline-flex items-baseline gap-1.5 text-xs">
+                      {annualProduct.compareAtCents !== null &&
+                        annualProduct.compareAtCents > annualProduct.priceCents && (
+                          <span className="text-text-dim line-through">
+                            {formatMoney(annualProduct.compareAtCents, currency)}
+                          </span>
+                        )}
+                      <span className="font-semibold text-brand-gold">
+                        {formatMoney(annualProduct.priceCents, currency)}
+                      </span>
                     </span>
+                    {saleSavingsText(annualProduct.priceCents, annualProduct.compareAtCents) && (
+                      <span className="text-[10.5px] font-medium text-emerald-400 whitespace-nowrap mt-0.5">
+                        {saleSavingsText(annualProduct.priceCents, annualProduct.compareAtCents)}
+                      </span>
+                    )}
                   </span>
                 </div>
                 <h2 className="font-display text-2xl font-normal text-text-main">
