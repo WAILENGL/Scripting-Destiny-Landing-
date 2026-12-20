@@ -46,6 +46,7 @@ import {
   type PromoValidationSuccess
 } from './orders';
 import { PromoCodeBox } from './PromoCodeBox';
+import { getActiveSeasonalSale } from './HolidaySaleChrome';
 import { openCookieSettings, trackInitiateCheckout } from '@/lib/analytics';
 
 interface GeocodingResult {
@@ -1047,17 +1048,27 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                         </>
                       );
                     }
+                    const activeSale = getActiveSeasonalSale();
+                    const saleSaved =
+                      activeSale && hasCompareAt ? product.compareAtCents! - product.priceCents : 0;
                     return (
-                      <>
-                        <span className="font-display text-3xl sm:text-4xl text-brand-gold font-normal">
-                          {formatMoney(product.priceCents, p.currency)}
-                        </span>
-                        {hasCompareAt && (
-                          <s className="text-base text-text-dim font-normal line-through">
-                            {formatMoney(product.compareAtCents!, p.currency)}
-                          </s>
+                      <div className="w-full space-y-1">
+                        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                          <span className="font-display text-3xl sm:text-4xl text-brand-gold font-normal">
+                            {formatMoney(product.priceCents, p.currency)}
+                          </span>
+                          {hasCompareAt && (
+                            <s className="text-base text-text-dim font-normal line-through">
+                              {formatMoney(product.compareAtCents!, p.currency)}
+                            </s>
+                          )}
+                        </div>
+                        {activeSale && saleSaved > 0 && (
+                          <div className="text-xs font-medium text-emerald-400">
+                            Save {formatMoney(saleSaved, p.currency)} with {activeSale.label}
+                          </div>
                         )}
-                      </>
+                      </div>
                     );
                   })()}
                 </div>
