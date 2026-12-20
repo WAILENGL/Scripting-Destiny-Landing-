@@ -22,6 +22,7 @@ import {
   type PaidTier,
   type ProductCatalog,
 } from "@/shop/orders";
+import { HolidaySaleBanner } from "@/shop/HolidaySaleChrome";
 
 export const Route = createFileRoute("/shop/")({
   validateSearch: (
@@ -84,7 +85,10 @@ function ShopCatalogPage() {
   const showTwoColumnGrid = blueprintProducts.length > 0 && Boolean(annualProduct);
 
   return (
-    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
+    <main className="relative z-20 max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
+      {/* Seasonal Christmas / End-of-Year Sale Banner */}
+      <HolidaySaleBanner />
+
       {/* Hero + Payment Trust Strip */}
       <div className="text-center max-w-2xl mx-auto space-y-4">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-brand-gold/40 bg-brand-gold/10 text-[11px] font-semibold uppercase tracking-widest text-brand-gold">

@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { POPULAR_CITIES } from './onboarding';
+import { HolidaySaleBanner } from './HolidaySaleChrome';
 import {
   FALLBACK_CATALOG,
   formatMoney,
@@ -381,7 +382,9 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
   const features = displayProduct.sections;
 
   return (
-    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+    <main className="relative z-20 max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+      <HolidaySaleBanner compact />
+
       {/* Breadcrumb */}
       <Link
         to="/shop"

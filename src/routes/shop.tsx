@@ -3,6 +3,7 @@ import { useState } from "react";
 import logo from "@/assets/logo.png";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { CheckoutReturn } from "@/shop/CheckoutReturn";
+import { HolidaySnow } from "@/shop/HolidaySaleChrome";
 import { consumeCheckoutReturn, type CheckoutOutcome } from "@/shop/orders";
 
 const TITLE = "BaZi Reports, 2027 Annual Forecasts & Consultations — Scripting Destiny";
@@ -49,7 +50,10 @@ function ShopLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-bg-dark text-text-main flex flex-col">
+    <div className="min-h-screen bg-bg-dark text-text-main flex flex-col relative">
+      {/* Subtle Seasonal Snowfall (Dec 20 – Jan 1) */}
+      <HolidaySnow />
+
       {/* Shared Sticky Header */}
       <header className="sticky top-0 z-40 border-b border-border-main bg-bg-dark/90 backdrop-blur-md">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">

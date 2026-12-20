@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { ShopPage } from "@/shop/ShopPage";
 import { AnnualProductPage } from "@/shop/AnnualProductPage";
+import { HolidaySaleBanner } from "@/shop/HolidaySaleChrome";
 
 export const Route = createFileRoute("/shop/$slug")({
   validateSearch: (
@@ -28,8 +29,9 @@ function ShopProductSlugPage() {
 
   // Default /shop/life-blueprint (and graceful fallback for any legacy slug)
   return (
-    <div>
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6">
+    <div className="relative z-20">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 space-y-5">
+        <HolidaySaleBanner compact />
         <Link
           to="/shop"
           search={intake ? { intake } : {}}
