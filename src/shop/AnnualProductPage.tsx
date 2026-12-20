@@ -119,6 +119,7 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
 
   // Gifting state
   const [isGift, setIsGift] = useState(false);
+  const [giftKnowsDetails, setGiftKnowsDetails] = useState(false);
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
   const [recipientEmail, setRecipientEmail] = useState('');
@@ -304,8 +305,9 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
       return setError('This product is currently unavailable for purchase.');
     }
 
+    const needsBirthDetails = !isGift || giftKnowsDetails;
     if (!name.trim()) return setError(isGift ? "Please enter the recipient's name." : 'Please enter your name.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return setError('Please select a valid birth date.');
+    if (needsBirthDetails && !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return setError('Please select a valid birth date.');
 
     if (isGift) {
       if (!EMAIL_RE.test(recipientEmail.trim())) return setError("Please enter a valid recipient email address.");
@@ -340,6 +342,7 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
         const sched = scheduleGift ? buildDeliverAtIso(deliverDate, deliverTimezone) : null;
         giftPayload = {
           isGift: true,
+          mode: giftKnowsDetails ? 'direct' : 'voucher',
           senderName: senderName.trim(),
           senderEmail: senderEmail.trim().toLowerCase(),
           recipientName: name.trim(),
@@ -351,18 +354,29 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
       }
 
       const { url } = await startDirectCheckout(
-        {
-          name: name.trim(),
-          gender,
-          birthDate,
-          birthTime: unknownBirthTime ? undefined : birthTime,
-          unknownBirthTime,
-          city: city || cityQuery.trim() || 'Singapore',
-          longitude,
-          timezone,
-          lifeContext: lifeContext.trim() || undefined,
-          language: 'en',
-        },
+        needsBirthDetails
+          ? {
+              name: name.trim(),
+              gender,
+              birthDate,
+              birthTime: unknownBirthTime ? undefined : birthTime,
+              unknownBirthTime,
+              city: city || cityQuery.trim() || 'Singapore',
+              longitude,
+              timezone,
+              lifeContext: lifeContext.trim() || undefined,
+              language: 'en',
+            }
+          : {
+              name: name.trim(),
+              gender: 'M',
+              birthDate: '',
+              unknownBirthTime: true,
+              city: '',
+              longitude: 0,
+              timezone: 'UTC',
+              language: 'en',
+            },
         isGift ? recipientEmail.trim() : email.trim(),
         isGift ? false : marketingConsent,
         tier,
@@ -653,22 +667,44 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
                       </select>
                     </div>
                     <p className="sm:col-span-2 text-[11px] text-brand-gold/90">
-                      The PDF is generated right after checkout and emailed at <strong>8:00 AM ({deliverTimezone})</strong> on <strong>{deliverDate}</strong>. Their 7-day download window begins on delivery day.
+                      {giftKnowsDetails
+                        ? <>The PDF is generated right after checkout and emailed at <strong>8:00 AM ({deliverTimezone})</strong> on <strong>{deliverDate}</strong>. Their 7-day download window begins on delivery day.</>
+                        : <>Your recipient will receive their private <strong>$0 gift claim link</strong> at <strong>8:00 AM ({deliverTimezone})</strong> on <strong>{deliverDate}</strong> so they can enter their own birth details.</>}
                     </p>
                   </div>
                 )}
               </div>
+
+              {/* Gift Voucher Link Mode vs Direct Birth Entry */}
+              <div className="rounded-sm border border-emerald-500/35 bg-emerald-950/25 p-3.5 space-y-2">
+                <p className="text-xs text-[#d6e7dc] leading-relaxed">
+                  <strong className="text-emerald-300">No birth time needed!</strong> We&apos;ll email <strong>{name.trim() || 'your recipient'}</strong> a private single-use gift link so they can enter their own birth date, time &amp; city and claim their report for <strong>$0.00</strong> — keeping the surprise intact.
+                </p>
+                <label className="flex items-center gap-2 cursor-pointer text-[11.5px] text-text-dim hover:text-text-main">
+                  <input
+                    type="checkbox"
+                    checked={giftKnowsDetails}
+                    onChange={(e) => setGiftKnowsDetails(e.target.checked)}
+                    className="rounded border-border-main bg-bg-dark accent-brand-gold"
+                  />
+                  <span>I already know their birth details — generate it for them now</span>
+                </label>
+              </div>
             </div>
           )}
 
-          {/* Birth Chart Details */}
+          {/* Birth Chart Details (hidden in Gift Voucher mode!) */}
           <div className="space-y-4">
             <div className="text-xs font-semibold uppercase tracking-widest text-brand-gold">
-              {isGift ? "Recipient's Birth Details" : 'Your Birth Details'}
+              {isGift
+                ? giftKnowsDetails
+                  ? "Recipient's Birth Details"
+                  : 'Recipient Name'
+                : 'Your Birth Details'}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+              <div className={isGift && !giftKnowsDetails ? 'sm:col-span-2' : ''}>
                 <label className="block text-xs text-text-dim mb-1">{isGift ? "Recipient's Name" : 'Your Name'}</label>
                 <input
                   type="text"
@@ -692,6 +728,8 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
                   />
                 </div>
               )}
+              {(!isGift || giftKnowsDetails) && (
+                <>
               <div>
                 <label className="block text-xs text-text-dim mb-1">Birth Date</label>
                 <input
@@ -721,8 +759,12 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
                   ))}
                 </div>
               </div>
+                </>
+              )}
             </div>
 
+            {(!isGift || giftKnowsDetails) && (
+              <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
@@ -780,8 +822,11 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
                 )}
               </div>
             </div>
+              </>
+            )}
 
             {/* Open-Ended Focus Field (Single lifeContext shared across reports for bundle_2027) */}
+            {(!isGift || giftKnowsDetails) && (
             <div>
               <label className="block text-xs font-medium text-text-main mb-1">
                 {tier === 'bundle_2027' ? (
@@ -814,6 +859,7 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
                   : 'Your 2027 analysis will factor this in and highlight the exact months to push, pivot, consolidate, or defend.'}
               </p>
             </div>
+            )}
 
             {/* Value-framed Marketing Opt-in (Self-Buyers Only) */}
             {!isGift && (

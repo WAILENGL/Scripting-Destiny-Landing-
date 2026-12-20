@@ -9,6 +9,8 @@ export type PaidTier = 'standard' | 'premium' | 'consult' | 'annual' | 'bundle_2
 
 export interface GiftCheckoutPayload {
   isGift: true;
+  /** 'voucher' = recipient enters their own birth details via a single-use $0 claim link; 'direct' = gifter enters them now. */
+  mode?: 'voucher' | 'direct';
   senderName: string;
   senderEmail: string;
   recipientName: string;
@@ -872,6 +874,48 @@ export async function getCustomerPortal(token: string): Promise<CustomerPortalDa
   });
   if (!res.ok) throw await readError(res, 'Session expired. Please sign in again.');
   return res.json();
+}
+
+export interface GiftVoucherSummary {
+  token: string;
+  tier: PaidTier;
+  productName: string;
+  senderName: string;
+  recipientName: string;
+  recipientEmail: string;
+  message?: string;
+  theme: 'christmas' | 'classic';
+  redeemed: boolean;
+  redeemedAt: string | null;
+}
+
+export async function getGiftVoucher(token: string): Promise<GiftVoucherSummary> {
+  const res = await fetch(`https://app.scriptingdestiny.com/api/gifts/${encodeURIComponent(token.trim())}`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new OrderError(data?.error || 'Could not load gift details.', res.status);
+  return data as GiftVoucherSummary;
+}
+
+export async function redeemGiftVoucher(
+  token: string,
+  details: ReportDetails,
+  email: string,
+  marketingConsent = false,
+): Promise<{ intakeId: string; tier: PaidTier; productName: string; email: string }> {
+  const res = await fetch(
+    `https://app.scriptingdestiny.com/api/gifts/${encodeURIComponent(token.trim())}/redeem`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ ...details, email, marketingConsent }),
+    },
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new OrderError(data?.error || 'Could not claim this gift.', res.status);
+  return data;
 }
 
 export function accountReportDownloadUrl(downloadPath: string, token: string): string {
