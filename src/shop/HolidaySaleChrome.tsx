@@ -9,21 +9,21 @@ export interface SeasonalSale {
 }
 
 /**
- * Mirrors backend SGT (UTC+8) seasonal schedule:
- * - Dec 20 – Dec 25, 2026: 50% OFF Christmas Sale
- * - Dec 26, 2026 – Jan 1, 2027: 30% OFF End-of-Year Sale
+ * Mirrors backend seasonal schedule (ends 11:59 PM PST / UTC-8):
+ * - Dec 20 – Dec 25, 2026 (11:59 PM PST): 50% OFF Christmas Sale
+ * - Dec 26, 2026 – Jan 1, 2027 (11:59 PM PST): 30% OFF End-of-Year Sale
  */
 export function getActiveSeasonalSale(now: Date = new Date()): SeasonalSale | null {
   const ts = now.getTime();
   const xmasStart = Date.parse("2026-12-20T00:00:00+08:00");
-  const xmasEnd = Date.parse("2026-12-25T23:59:59+08:00");
-  const eoyEnd = Date.parse("2027-01-01T23:59:59+08:00");
+  const xmasEnd = Date.parse("2026-12-25T23:59:59-08:00");
+  const eoyEnd = Date.parse("2027-01-01T23:59:59-08:00");
   if (ts >= xmasStart && ts <= xmasEnd) {
     return {
       id: "christmas_50",
       percent: 50,
       label: "Christmas Sale",
-      endsAt: "2026-12-25T23:59:59+08:00",
+      endsAt: "2026-12-25T23:59:59-08:00",
     };
   }
   if (ts > xmasEnd && ts <= eoyEnd) {
@@ -31,7 +31,7 @@ export function getActiveSeasonalSale(now: Date = new Date()): SeasonalSale | nu
       id: "eoy_30",
       percent: 30,
       label: "End-of-Year Sale",
-      endsAt: "2027-01-01T23:59:59+08:00",
+      endsAt: "2027-01-01T23:59:59-08:00",
     };
   }
   return null;
@@ -224,8 +224,8 @@ export function HolidaySaleBanner({
             </strong>{" "}
             —{" "}
             {isXmas
-              ? "All prices automatically discounted through Dec 25 (adjusts to 30% off Dec 26 – Jan 1)."
-              : "All prices automatically discounted through Jan 1."}
+              ? "All prices automatically discounted — ends Dec 25 at 11:59 PM PST."
+              : "All prices automatically discounted — ends Jan 1 at 11:59 PM PST."}
           </span>
         </div>
         <span
@@ -307,8 +307,8 @@ export function HolidaySaleBanner({
 
           <p className="text-xs sm:text-[13.5px] text-[#d0dbd4] leading-relaxed">
             {isXmas
-              ? "Looking for a meaningful last-minute gift with zero shipping deadlines? Order for yourself or schedule a Christmas morning 8:00 AM gift delivery. Prices adjust to 30% off from Dec 26 – Jan 1."
-              : "Step into 2027 with clarity — every Life Strategy Blueprint, 2027 Annual Forecast, and Bundle is automatically 30% off through January 1."}
+              ? "Looking for a meaningful last-minute gift with zero shipping deadlines? Order for yourself or schedule a Christmas morning 8:00 AM gift delivery. Offer ends Dec 25 at 11:59 PM PST."
+              : "Step into 2027 with clarity — every Life Strategy Blueprint, 2027 Annual Forecast, and Bundle is automatically 30% off. Offer ends Jan 1 at 11:59 PM PST."}
           </p>
         </div>
       </div>
