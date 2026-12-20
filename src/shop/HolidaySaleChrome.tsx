@@ -229,9 +229,9 @@ export function HolidaySaleBanner({
           </span>
         </div>
         <span
-          className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-sm ${
+          className={`px-3.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest shadow-sm ${
             isXmas
-              ? "bg-[#157347] text-[#f7f4ed] border border-brand-gold/55"
+              ? "bg-[#a92232] text-[#f7f4ed] border border-brand-gold/65"
               : "bg-brand-gold text-bg-dark"
           }`}
         >
@@ -242,7 +242,7 @@ export function HolidaySaleBanner({
   }
 
   return (
-    <div className="relative max-w-3xl mx-auto pt-5 pb-1">
+    <div className="relative max-w-3xl mx-auto pt-8 sm:pt-9 pb-1">
       {/* Ambient soft glow behind the organic pill so it floats off the page */}
       <div
         aria-hidden="true"
@@ -255,23 +255,32 @@ export function HolidaySaleBanner({
 
       {/* Santa Hat perched organically on the curved top-left shoulder (Dec 20–25) */}
       {isXmas && (
-        <SantaHatSvg className="w-12 h-12 sm:w-14 sm:h-14 absolute top-0 left-3 sm:left-6 z-20 -rotate-12 drop-shadow-xl pointer-events-none" />
+        <SantaHatSvg className="w-14 h-14 sm:w-16 sm:h-16 absolute top-1 left-2 sm:left-6 z-20 -rotate-12 drop-shadow-xl pointer-events-none" />
       )}
 
-      {/* Floating Christmas-Green Ribbon Badge breaking the top-right curve organically */}
+      {/* Prominent Christmas-Red Ribbon Badge breaking the top-right curve for contrast */}
       <div
-        className={`absolute top-1 right-4 sm:right-8 z-20 rotate-2 px-4 py-1.5 rounded-full shadow-xl border text-[11px] font-extrabold uppercase tracking-[0.16em] ${
+        className={`absolute top-0 right-2 sm:right-5 z-20 rotate-3 px-5 py-2.5 sm:px-6 sm:py-3 rounded-2xl shadow-2xl border flex flex-col items-center justify-center leading-none ${
           isXmas
-            ? "bg-gradient-to-r from-[#146c43] via-[#198754] to-[#146c43] text-[#f7f4ed] border-brand-gold/80"
+            ? "bg-gradient-to-br from-[#9c1d2b] via-[#be2637] to-[#861724] text-[#f7f4ed] border-brand-gold/85"
             : "bg-brand-gold text-bg-dark border-[#f7f4ed]/40"
         }`}
       >
-        {active.percent}% OFF SALE
+        <span className="font-display text-xl sm:text-[1.75rem] font-bold tracking-tight whitespace-nowrap">
+          {active.percent}% OFF
+        </span>
+        <span
+          className={`text-[9.5px] sm:text-[10.5px] font-extrabold uppercase tracking-[0.22em] mt-1 ${
+            isXmas ? "text-[#f3dfb0]" : "text-bg-dark/80"
+          }`}
+        >
+          SALE
+        </span>
       </div>
 
       {/* Organic Curved Capsule Banner (distinct from the sharp rectangular product cards below) */}
       <div
-        className={`relative overflow-hidden rounded-[2rem] sm:rounded-[3.25rem] border px-7 py-6 sm:px-11 sm:py-7 text-center shadow-2xl ${
+        className={`relative overflow-hidden rounded-[2rem] sm:rounded-[3.25rem] border px-7 pt-9 pb-7 sm:px-11 sm:pt-9 sm:pb-8 text-center shadow-2xl ${
           isXmas
             ? "border-[#2e8555]/65 bg-gradient-to-br from-[#0e2d1f] via-[#133b28] to-[#0a2117]"
             : "border-brand-gold/50 bg-gradient-to-br from-[#1f1b13] via-[#191a21] to-[#131820]"
