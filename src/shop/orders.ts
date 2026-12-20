@@ -3,6 +3,8 @@
  * The intakeId is the customer's access token: keep it in sessionStorage, never in a shareable URL.
  */
 
+import { getActiveSeasonalSale } from './HolidaySaleChrome';
+
 export type PaidTier = 'standard' | 'premium' | 'consult' | 'annual' | 'bundle_2027';
 
 export interface GiftCheckoutPayload {
@@ -249,7 +251,24 @@ function buildCatalog(currency: string, products: CatalogProduct[], fromLiveApi:
   };
 }
 
-export const FALLBACK_CATALOG: ProductCatalog = buildCatalog('usd', FALLBACK_CATALOG_PRODUCTS, false);
+function applySeasonalSaleToFallback(products: CatalogProduct[]): CatalogProduct[] {
+  const sale = getActiveSeasonalSale();
+  if (!sale) return products;
+  return products.map((p) => {
+    const fullCents = p.compareAtCents && p.compareAtCents > p.priceCents ? p.compareAtCents : p.priceCents;
+    return {
+      ...p,
+      priceCents: Math.max(50, Math.floor((fullCents * (100 - sale.percent)) / 100)),
+      compareAtCents: fullCents,
+    };
+  });
+}
+
+export const FALLBACK_CATALOG: ProductCatalog = buildCatalog(
+  'usd',
+  applySeasonalSaleToFallback(FALLBACK_CATALOG_PRODUCTS),
+  false
+);
 
 const INTAKE_KEY = 'sd_intake_id';
 
