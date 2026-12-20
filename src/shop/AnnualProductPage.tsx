@@ -498,7 +498,7 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
               <div>
                 <div className="text-sm font-semibold text-text-main">Send as a Gift?</div>
                 <p className="text-xs text-text-dim mt-0.5">
-                  Add a personal note, choose Christmas or Classic styling, and optionally schedule delivery for 8:00 AM on Christmas Day.
+                  Sends a private gift voucher link — <span className="text-emerald-300 font-medium">no birth details needed</span>. Add a personal note, choose Christmas or Classic styling, and optionally schedule delivery for 8:00 AM on Christmas Day.
                 </p>
               </div>
             </div>
