@@ -6,6 +6,7 @@ import {
   getCookieConsent,
   getCookiePreferences,
   hasMarketingConsent,
+  isStrictConsentRegion,
   openCookieSettings,
   setCookieConsent,
   setCookiePreferences,
@@ -16,9 +17,17 @@ import {
 } from "@/lib/analytics";
 
 describe("GDPR Cookie Consent, Google Consent Mode v2 & Meta Pixel", () => {
+  let tzSpy: ReturnType<typeof vi.spyOn>;
+  let mockTimeZone = "Europe/London";
+
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
+    mockTimeZone = "Europe/London";
+    const origResolved = Intl.DateTimeFormat.prototype.resolvedOptions;
+    tzSpy = vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockImplementation(function (this: Intl.DateTimeFormat) {
+      return { ...origResolved.call(this), timeZone: mockTimeZone };
+    });
     window.gtag = vi.fn();
     delete window.fbq;
     delete window._fbq;
@@ -29,6 +38,7 @@ describe("GDPR Cookie Consent, Google Consent Mode v2 & Meta Pixel", () => {
   });
 
   afterEach(() => {
+    tzSpy?.mockRestore();
     localStorage.clear();
     sessionStorage.clear();
     delete window.gtag;
@@ -40,9 +50,32 @@ describe("GDPR Cookie Consent, Google Consent Mode v2 & Meta Pixel", () => {
     });
   });
 
-  it("returns null when no consent preference has been recorded", () => {
+  it("returns null when no consent preference has been recorded and enforces strict prior opt-in in EEA/UK", () => {
+    expect(isStrictConsentRegion()).toBe(true);
     expect(getCookieConsent()).toBeNull();
     expect(getCookiePreferences()).toBeNull();
+    expect(hasMarketingConsent()).toBe(false);
+  });
+
+  it("allows opt-out default outside EEA/UK while respecting Decline and GPC", () => {
+    mockTimeZone = "Asia/Singapore";
+    expect(isStrictConsentRegion()).toBe(false);
+    expect(getCookiePreferences()).toBeNull();
+    expect(hasMarketingConsent()).toBe(true);
+
+    // Explicit opt-out stops Meta Pixel immediately
+    const mockFbq = vi.fn();
+    window.fbq = mockFbq;
+    setCookieConsent("denied");
+    expect(hasMarketingConsent()).toBe(false);
+    expect(mockFbq).toHaveBeenCalledWith("consent", "revoke");
+
+    // Global Privacy Control overrides default-on marketing even without saved preference
+    localStorage.clear();
+    Object.defineProperty(navigator, "globalPrivacyControl", {
+      value: true,
+      configurable: true,
+    });
     expect(hasMarketingConsent()).toBe(false);
   });
 

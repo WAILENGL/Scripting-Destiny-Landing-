@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Scale, ShieldAlert, Smartphone } from "lucide-react";
 import logo from "@/assets/logo.png";
-import astrolabe from "@/assets/bazi-astrolabe.jpg";
+import astrolabe from "@/assets/bazi-astrolabe.webp";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { LanguageToggle } from "@/components/site/LanguageToggle";
 import { useLanguage } from "@/hooks/useLanguage";

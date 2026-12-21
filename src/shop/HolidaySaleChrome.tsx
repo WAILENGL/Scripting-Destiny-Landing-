@@ -1,7 +1,7 @@
 import React from "react";
 import { Gift, Sparkles } from "lucide-react";
-import christmasBannerImg from "@/assets/christmas-sale-banner.jpg";
-import eoyBannerImg from "@/assets/eoy-sale-banner.jpg";
+import christmasBannerImg from "@/assets/christmas-sale-banner.webp";
+import eoyBannerImg from "@/assets/eoy-sale-banner.webp";
 
 export interface SeasonalSale {
   id: "christmas_50" | "eoy_30";

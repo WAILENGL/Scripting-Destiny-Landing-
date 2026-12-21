@@ -34,6 +34,29 @@ export interface CookieConsentPreferences {
 }
 
 /**
+ * Returns true if the visitor appears to be in an EEA / UK / Switzerland strict prior-opt-in timezone.
+ * Outside EEA/UK (e.g. US, Singapore, Malaysia, Australia), an opt-out privacy model applies unless GPC is active.
+ */
+export function isStrictConsentRegion(): boolean {
+  if (typeof Intl === "undefined" || typeof Intl.DateTimeFormat !== "function") return false;
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    if (!tz) return false;
+    return (
+      tz.startsWith("Europe/") ||
+      tz === "Atlantic/Reykjavik" ||
+      tz === "Atlantic/Canary" ||
+      tz === "Atlantic/Faroe" ||
+      tz === "Atlantic/Madeira" ||
+      tz === "Atlantic/Azores" ||
+      tz === "Arctic/Longyearbyen"
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Returns true if the visitor's browser is broadcasting a Global Privacy Control (GPC) signal
  * (11 CCR § 7025 / California CPRA opt-out preference signal).
  */
@@ -97,12 +120,26 @@ export function getCookieConsent(): CookieConsentChoice | null {
 }
 
 /**
- * Returns true only when the visitor explicitly opted in to marketing cookies and GPC is not active.
+ * Returns true when analytics tracking is active: explicitly granted, or visitor is outside strict EEA/UK opt-in
+ * regions and has not opted out.
+ */
+export function hasAnalyticsConsent(): boolean {
+  const prefs = getCookiePreferences();
+  if (prefs) return prefs.analytics;
+  return !isStrictConsentRegion();
+}
+
+/**
+ * Returns true when Meta Pixel / marketing cookies are allowed:
+ * - Never when Global Privacy Control (GPC) is enabled
+ * - If preferences were saved, follows prefs.marketing
+ * - Otherwise requires prior opt-in in EEA/UK strict regions, and defaults allowed (opt-out) elsewhere
  */
 export function hasMarketingConsent(): boolean {
   if (isGlobalPrivacyControlEnabled()) return false;
   const prefs = getCookiePreferences();
-  return prefs?.marketing === true;
+  if (prefs) return prefs.marketing === true;
+  return !isStrictConsentRegion();
 }
 
 /**
@@ -232,13 +269,13 @@ export function openCookieSettings(): void {
 }
 
 /**
- * Dispatches a custom GA4 event safely only when gtag is loaded and analytics consent is granted.
+ * Dispatches a custom GA4 event safely only when gtag is loaded and analytics consent is active.
  */
 export function trackEvent(eventName: string, params?: Record<string, unknown>): void {
   if (
     typeof window !== "undefined" &&
     typeof window.gtag === "function" &&
-    getCookieConsent() === "granted"
+    hasAnalyticsConsent()
   ) {
     window.gtag("event", eventName, params);
   }

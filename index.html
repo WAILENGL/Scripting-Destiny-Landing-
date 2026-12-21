@@ -8,22 +8,43 @@
     <meta name="theme-color" content="#131417" id="theme-color-meta" />
     <link rel="icon" type="image/png" href="./favicon.png" />
 
-    <!-- Google Consent Mode v2 & Consent-Gated Meta Pixel (default denied until explicit opt-in) -->
+    <!-- Region-aware Google Consent Mode v2 & Meta Pixel (strict opt-in in EEA/UK; opt-out elsewhere; GPC always respected) -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       (function () {
-        var analyticsConsent = "denied";
-        var marketingGranted = false;
+        var isStrictRegion = false;
+        try {
+          var tz = (Intl && Intl.DateTimeFormat && Intl.DateTimeFormat().resolvedOptions().timeZone) || "";
+          isStrictRegion =
+            tz.indexOf("Europe/") === 0 ||
+            tz === "Atlantic/Reykjavik" ||
+            tz === "Atlantic/Canary" ||
+            tz === "Atlantic/Faroe" ||
+            tz === "Atlantic/Madeira" ||
+            tz === "Atlantic/Azores" ||
+            tz === "Arctic/Longyearbyen";
+        } catch (e) {}
+
         var gpcEnabled = Boolean(navigator && navigator.globalPrivacyControl === true);
+        var analyticsConsent = isStrictRegion ? "denied" : "granted";
+        var marketingGranted = !isStrictRegion && !gpcEnabled;
         try {
           var v2 = localStorage.getItem("sd-cookie-consent-v2");
           if (v2) {
             var parsed = JSON.parse(v2);
-            if (parsed && parsed.analytics === true) analyticsConsent = "granted";
-            if (parsed && parsed.marketing === true && !gpcEnabled) marketingGranted = true;
-          } else if (localStorage.getItem("sd-cookie-consent") === "granted") {
-            analyticsConsent = "granted";
+            if (parsed && typeof parsed.analytics === "boolean") {
+              analyticsConsent = parsed.analytics ? "granted" : "denied";
+            }
+            if (parsed && typeof parsed.marketing === "boolean") {
+              marketingGranted = parsed.marketing && !gpcEnabled;
+            }
+          } else {
+            var legacy = localStorage.getItem("sd-cookie-consent");
+            if (legacy === "granted" || legacy === "denied") {
+              analyticsConsent = legacy;
+              marketingGranted = false;
+            }
           }
         } catch (e) {}
 

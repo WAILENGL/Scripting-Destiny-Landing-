@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Sparkles, CheckCircle2, AlertCircle, Loader2, Languages } from "lucide-react";
 import logo from "@/assets/logo.png";
-import astrolabe from "@/assets/bazi-astrolabe.jpg";
+import astrolabe from "@/assets/bazi-astrolabe.webp";
 import { InkStroke } from "@/components/site/Ink";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { LanguageToggle } from "@/components/site/LanguageToggle";
