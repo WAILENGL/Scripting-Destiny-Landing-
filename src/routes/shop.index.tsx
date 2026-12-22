@@ -23,6 +23,7 @@ import {
   type ProductCatalog,
 } from "@/shop/orders";
 import { getActiveSeasonalSale, HolidaySaleBanner } from "@/shop/HolidaySaleChrome";
+import { trackAddToCart } from "@/lib/analytics";
 
 export const Route = createFileRoute("/shop/")({
   validateSearch: (
@@ -183,6 +184,15 @@ function ShopCatalogPage() {
                 to="/shop/$slug"
                 params={{ slug: "holiday-bundle" }}
                 search={searchObj}
+                onClick={() =>
+                  trackAddToCart({
+                    tier: "bundle_2027",
+                    tierName: bundleProduct.name,
+                    value: Number((bundleProduct.priceCents / 100).toFixed(2)),
+                    currency,
+                    source: "shop_catalog_bundle",
+                  })
+                }
                 className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 rounded-sm bg-brand-gold text-bg-dark font-semibold text-sm hover:brightness-105 transition-all"
               >
                 <span>Order or Gift Bundle</span>
@@ -257,6 +267,16 @@ function ShopCatalogPage() {
                 to="/shop/$slug"
                 params={{ slug: "life-blueprint" }}
                 search={searchObj}
+                onClick={() =>
+                  trackAddToCart({
+                    tier: "life_blueprint",
+                    tierName: "The Life Strategy Blueprint",
+                    ...(lowestBlueprintCents !== null
+                      ? { value: Number((lowestBlueprintCents / 100).toFixed(2)), currency }
+                      : {}),
+                    source: "shop_catalog_blueprint",
+                  })
+                }
                 className="w-full min-h-[46px] px-5 rounded-sm bg-brand-gold text-bg-dark font-semibold text-sm inline-flex items-center justify-center gap-2 hover:brightness-105 transition-all"
               >
                 <span>Explore Life Blueprints</span>
@@ -328,6 +348,15 @@ function ShopCatalogPage() {
                 to="/shop/$slug"
                 params={{ slug: "2027-annual-forecast" }}
                 search={searchObj}
+                onClick={() =>
+                  trackAddToCart({
+                    tier: "annual",
+                    tierName: annualProduct.name,
+                    value: Number((annualProduct.priceCents / 100).toFixed(2)),
+                    currency,
+                    source: "shop_catalog_annual",
+                  })
+                }
                 className="w-full min-h-[46px] px-5 rounded-sm border border-brand-gold text-brand-gold font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-brand-gold hover:text-bg-dark transition-all"
               >
                 <span>Order or Gift 2027 Forecast</span>

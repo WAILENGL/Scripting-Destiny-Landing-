@@ -414,7 +414,57 @@ export function trackChartCalculation(dayMasterHanzi?: string, element?: string)
 }
 
 /**
+ * Generates a unique event ID for browser Pixel <-> server CAPI deduplication.
+ */
+export function generateMetaEventId(prefix: string): string {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return `${prefix}_${crypto.randomUUID()}`;
+    }
+  } catch {
+    // fallback below
+  }
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/**
+ * Tracks product/tier selection (AddToCart) across GA4 and Meta Pixel.
+ * Since Scripting Destiny uses a direct-to-Stripe flow with no cart page,
+ * we fire AddToCart when a visitor chooses a product or reading tier.
+ */
+export function trackAddToCart(opts: {
+  tier: string;
+  tierName: string;
+  value?: number;
+  currency?: string;
+  source: string;
+}): void {
+  const currency = (opts.currency || "USD").toUpperCase();
+  trackEvent("add_to_cart", {
+    currency,
+    ...(typeof opts.value === "number" ? { value: opts.value } : {}),
+    source: opts.source,
+    items: [
+      {
+        item_id: opts.tier,
+        item_name: opts.tierName,
+        ...(typeof opts.value === "number" ? { price: opts.value } : {}),
+        quantity: 1,
+      },
+    ],
+  });
+  trackMetaEvent("AddToCart", {
+    content_ids: [opts.tier],
+    content_name: opts.tierName,
+    content_type: "product",
+    num_items: 1,
+    ...(typeof opts.value === "number" ? { value: opts.value, currency } : {}),
+  });
+}
+
+/**
  * Tracks checkout initiation in /shop across GA4 and Meta Pixel (InitiateCheckout).
+ * Returns the eventId so callers can forward it to the backend CAPI call for exact deduplication.
  */
 export function trackInitiateCheckout(opts: {
   tier: string;
@@ -423,21 +473,28 @@ export function trackInitiateCheckout(opts: {
   currency?: string;
   source: string;
   hasDiscount: boolean;
-}): void {
+  eventId?: string;
+}): string {
   const currency = (opts.currency || "USD").toUpperCase();
+  const eventId = opts.eventId || generateMetaEventId("ic");
   trackEvent("checkout_started", {
     tier: opts.tier,
     source: opts.source,
     has_discount: opts.hasDiscount,
     ...(typeof opts.value === "number" ? { value: opts.value, currency } : {}),
   });
-  trackMetaEvent("InitiateCheckout", {
-    content_ids: [opts.tier],
-    content_name: opts.tierName,
-    content_type: "product",
-    num_items: 1,
-    ...(typeof opts.value === "number" ? { value: opts.value, currency } : {}),
-  });
+  trackMetaEvent(
+    "InitiateCheckout",
+    {
+      content_ids: [opts.tier],
+      content_name: opts.tierName,
+      content_type: "product",
+      num_items: 1,
+      ...(typeof opts.value === "number" ? { value: opts.value, currency } : {}),
+    },
+    eventId,
+  );
+  return eventId;
 }
 
 /**

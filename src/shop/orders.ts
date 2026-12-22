@@ -596,9 +596,13 @@ export async function startCheckout(
   intakeId: string,
   tier: PaidTier,
   discountCode?: string,
-  opts?: { returnTo?: 'app' | 'shop'; language?: 'en' | 'zh' }
+  opts?: { returnTo?: 'app' | 'shop'; language?: 'en' | 'zh'; metaEventId?: string }
 ): Promise<string> {
   let res: Response;
+  const metaIds = getMetaBrowserIds();
+  const metaAttribution = metaIds || opts?.metaEventId
+    ? { ...(metaIds || {}), ...(opts?.metaEventId ? { eventId: opts.metaEventId } : {}) }
+    : undefined;
   try {
     res = await fetch(`https://app.scriptingdestiny.com/api/orders/${encodeURIComponent(intakeId)}/checkout`, {
       method: 'POST',
@@ -608,7 +612,7 @@ export async function startCheckout(
         ...(discountCode ? { discountCode } : {}),
         ...(opts?.returnTo ? { returnTo: opts.returnTo } : {}),
         ...(opts?.language ? { language: opts.language } : {}),
-        ...(getMetaBrowserIds() ? { metaAttribution: getMetaBrowserIds() } : {}),
+        ...(metaAttribution ? { metaAttribution } : {}),
       })
     });
   } catch (err: any) {
@@ -631,9 +635,13 @@ export async function startDirectCheckout(
   email: string,
   marketingConsent: boolean,
   tier: PaidTier,
-  opts?: { discountCode?: string; returnTo?: 'app' | 'shop'; gift?: GiftCheckoutPayload }
+  opts?: { discountCode?: string; returnTo?: 'app' | 'shop'; gift?: GiftCheckoutPayload; metaEventId?: string }
 ): Promise<{ url: string; intakeId: string }> {
   let res: Response;
+  const metaIds = getMetaBrowserIds();
+  const metaAttribution = metaIds || opts?.metaEventId
+    ? { ...(metaIds || {}), ...(opts?.metaEventId ? { eventId: opts.metaEventId } : {}) }
+    : undefined;
   try {
     res = await fetch('https://app.scriptingdestiny.com/api/orders/direct-checkout', {
       method: 'POST',
@@ -647,7 +655,7 @@ export async function startDirectCheckout(
         tier,
         ...(opts?.gift ? { gift: opts.gift } : {}),
         ...(opts?.discountCode ? { discountCode: opts.discountCode } : {}),
-        ...(getMetaBrowserIds() ? { metaAttribution: getMetaBrowserIds() } : {}),
+        ...(metaAttribution ? { metaAttribution } : {}),
         returnTo: opts?.returnTo ?? 'shop'
       })
     });

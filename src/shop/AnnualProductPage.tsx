@@ -321,10 +321,10 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
     setBusy(true);
     try {
       const effectiveDiscountCode = appliedPromo?.code || undefined;
-      trackInitiateCheckout({
+      const metaEventId = trackInitiateCheckout({
         tier,
         tierName: displayProduct.name,
-        value: finalCents / 100,
+        value: Number((finalCents / 100).toFixed(2)),
         currency,
         source: mode === 'bundle' ? 'shop_bundle_page' : 'shop_annual_page',
         hasDiscount: Boolean(effectiveDiscountCode || loyaltyCents > 0 || compareAtCents),
@@ -341,6 +341,7 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
       if (canReuseSaved) {
         const url = await startCheckout(savedIntake.intakeId, tier, effectiveDiscountCode, {
           returnTo: 'shop',
+          metaEventId,
         });
         window.location.href = url;
         return;
@@ -392,6 +393,7 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
         {
           returnTo: 'shop',
           gift: giftPayload,
+          metaEventId,
           ...(effectiveDiscountCode ? { discountCode: effectiveDiscountCode } : {}),
         },
       );

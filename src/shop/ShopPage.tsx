@@ -49,7 +49,7 @@ import {
 } from './orders';
 import { PromoCodeBox } from './PromoCodeBox';
 import { getActiveSeasonalSale } from './HolidaySaleChrome';
-import { openCookieSettings, trackInitiateCheckout } from '@/lib/analytics';
+import { openCookieSettings, trackAddToCart, trackInitiateCheckout } from '@/lib/analytics';
 
 interface GeocodingResult {
   id?: number;
@@ -599,7 +599,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
     setError(null);
     const net = netTierPricing(tier);
     const effectiveDiscountCode = appliedPromo?.code || activeDiscount?.code;
-    trackInitiateCheckout({
+    const metaEventId = trackInitiateCheckout({
       tier,
       tierName: getProduct(tier).name,
       value: Number((net.netCents / 100).toFixed(2)),
@@ -610,7 +610,8 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
     try {
       const url = await startCheckout(savedIntake.intakeId, tier, effectiveDiscountCode, {
         returnTo: 'shop',
-        language: reportLanguage
+        language: reportLanguage,
+        metaEventId
       });
       window.location.assign(url);
     } catch (err: any) {
@@ -623,6 +624,14 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
   const handleTierAction = (tier: PaidTier) => {
     setSelectedTier(tier);
     setError(null);
+    const net = netTierPricing(tier);
+    trackAddToCart({
+      tier,
+      tierName: getProduct(tier).name,
+      value: Number((net.netCents / 100).toFixed(2)),
+      currency: net.currency || 'USD',
+      source: 'shop_tier_select',
+    });
     window.setTimeout(() => {
       formSectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     }, 50);
@@ -676,6 +685,15 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
         ...(deliverAt ? { deliverAt, deliverTimezone, deliverDisplay } : {}),
       };
       const effectiveDiscountCode = appliedPromo?.code || undefined;
+      const giftNet = netTierPricing(selectedTier);
+      const metaEventId = trackInitiateCheckout({
+        tier: selectedTier,
+        tierName: getProduct(selectedTier).name,
+        value: Number((giftNet.netCents / 100).toFixed(2)),
+        currency: giftNet.currency || 'USD',
+        source: 'shop_gift_voucher',
+        hasDiscount: Boolean(effectiveDiscountCode),
+      });
       const { url } = await startDirectCheckout(
         {
           name: recipientName.trim(),
@@ -693,6 +711,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
         {
           returnTo: 'shop',
           gift: giftPayload,
+          metaEventId,
           ...(effectiveDiscountCode ? { discountCode: effectiveDiscountCode } : {}),
         }
       );
@@ -749,7 +768,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
       (activeDiscount && savedIntake && email.trim().toLowerCase() === savedIntake.email.toLowerCase()
         ? activeDiscount.code
         : undefined);
-    trackInitiateCheckout({
+    const metaEventId = trackInitiateCheckout({
       tier: selectedTier,
       tierName: getProduct(selectedTier).name,
       value: Number((formNet.netCents / 100).toFixed(2)),
@@ -778,6 +797,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
         {
           // Prefer validated promo code over automatic decline-offer code
           discountCode: effectiveDiscountCode,
+          metaEventId,
           returnTo: 'shop'
         }
       );
