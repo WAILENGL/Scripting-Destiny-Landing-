@@ -282,15 +282,54 @@ export function trackEvent(eventName: string, params?: Record<string, unknown>):
 }
 
 /**
- * Dispatches a standard Meta Pixel event safely only when marketing consent is granted and GPC is off.
+ * Reads Meta Pixel browser identifiers (_fbp / _fbc cookies or fbclid URL param)
+ * for server-side Conversions API (CAPI) attribution — only when marketing consent is active.
  */
-export function trackMetaEvent(eventName: string, params?: Record<string, unknown>): void {
+export function getMetaBrowserIds(): { fbp?: string; fbc?: string; sourceUrl?: string } | undefined {
+  if (typeof window === "undefined" || !hasMarketingConsent()) return undefined;
+  const readCookie = (name: string): string | undefined => {
+    try {
+      const m = document.cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
+      return m?.[1] ? decodeURIComponent(m[1]).trim() : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const fbp = readCookie("_fbp");
+  let fbc = readCookie("_fbc");
+  if (!fbc) {
+    try {
+      const fbclid = new URLSearchParams(window.location.search).get("fbclid")?.trim();
+      if (fbclid) fbc = `fb.1.${Date.now()}.${fbclid}`;
+    } catch {
+      // ignore
+    }
+  }
+  const sourceUrl = window.location.href.split("#")[0];
+  return {
+    ...(fbp ? { fbp } : {}),
+    ...(fbc ? { fbc } : {}),
+    ...(sourceUrl ? { sourceUrl } : {}),
+  };
+}
+
+/**
+ * Dispatches a standard Meta Pixel event safely only when marketing consent is granted and GPC is off.
+ * Optional eventID enables exact deduplication with server-side Conversions API (CAPI) events.
+ */
+export function trackMetaEvent(
+  eventName: string,
+  params?: Record<string, unknown>,
+  eventID?: string,
+): void {
   if (typeof window === "undefined" || !hasMarketingConsent()) return;
   if (typeof window.fbq !== "function") {
     ensureMetaPixelLoaded();
   }
   if (typeof window.fbq === "function") {
-    if (params) {
+    if (eventID) {
+      window.fbq("track", eventName, params || {}, { eventID });
+    } else if (params) {
       window.fbq("track", eventName, params);
     } else {
       window.fbq("track", eventName);
@@ -430,12 +469,16 @@ export function trackPurchase(opts: {
     currency,
     items: [{ item_id: opts.tier, item_name: opts.tierName, price: opts.value, quantity: 1 }],
   });
-  trackMetaEvent("Purchase", {
-    value: opts.value,
-    currency,
-    content_ids: [opts.tier],
-    content_name: opts.tierName,
-    content_type: "product",
-    num_items: 1,
-  });
+  trackMetaEvent(
+    "Purchase",
+    {
+      value: opts.value,
+      currency,
+      content_ids: [opts.tier],
+      content_name: opts.tierName,
+      content_type: "product",
+      num_items: 1,
+    },
+    opts.orderKey,
+  );
 }

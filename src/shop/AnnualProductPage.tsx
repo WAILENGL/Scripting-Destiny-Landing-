@@ -32,6 +32,7 @@ import {
   type PromoValidationSuccess,
 } from './orders';
 import { PromoCodeBox } from './PromoCodeBox';
+import { trackInitiateCheckout } from '../lib/analytics';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -320,6 +321,14 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
     setBusy(true);
     try {
       const effectiveDiscountCode = appliedPromo?.code || undefined;
+      trackInitiateCheckout({
+        tier,
+        tierName: displayProduct.name,
+        value: finalCents / 100,
+        currency,
+        source: mode === 'bundle' ? 'shop_bundle_page' : 'shop_annual_page',
+        hasDiscount: Boolean(effectiveDiscountCode || loyaltyCents > 0 || compareAtCents),
+      });
 
       // Fast-path: returning self-buyer using their saved intake without changing chart details
       const canReuseSaved =

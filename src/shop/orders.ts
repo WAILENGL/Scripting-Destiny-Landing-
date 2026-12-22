@@ -4,6 +4,7 @@
  */
 
 import { getActiveSeasonalSale } from './HolidaySaleChrome';
+import { getMetaBrowserIds } from '../lib/analytics';
 
 export type PaidTier = 'standard' | 'premium' | 'consult' | 'annual' | 'bundle_2027';
 
@@ -606,7 +607,8 @@ export async function startCheckout(
         tier,
         ...(discountCode ? { discountCode } : {}),
         ...(opts?.returnTo ? { returnTo: opts.returnTo } : {}),
-        ...(opts?.language ? { language: opts.language } : {})
+        ...(opts?.language ? { language: opts.language } : {}),
+        ...(getMetaBrowserIds() ? { metaAttribution: getMetaBrowserIds() } : {}),
       })
     });
   } catch (err: any) {
@@ -645,6 +647,7 @@ export async function startDirectCheckout(
         tier,
         ...(opts?.gift ? { gift: opts.gift } : {}),
         ...(opts?.discountCode ? { discountCode: opts.discountCode } : {}),
+        ...(getMetaBrowserIds() ? { metaAttribution: getMetaBrowserIds() } : {}),
         returnTo: opts?.returnTo ?? 'shop'
       })
     });
