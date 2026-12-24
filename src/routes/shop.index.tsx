@@ -22,6 +22,7 @@ import {
   type PaidTier,
   type ProductCatalog,
 } from "@/shop/orders";
+import { SavedChartSignIn } from "@/shop/SavedChartSignIn";
 import { getActiveSeasonalSale, HolidaySaleBanner } from "@/shop/HolidaySaleChrome";
 import { trackAddToCart } from "@/lib/analytics";
 
@@ -40,6 +41,7 @@ function ShopCatalogPage() {
   const { intake } = Route.useSearch();
   const [catalog, setCatalog] = useState<ProductCatalog>(FALLBACK_CATALOG);
   const [savedIntake, setSavedIntake] = useState<IntakeDetails | null>(null);
+  const [intakeLocked, setIntakeLocked] = useState(false);
 
   const effectiveIntakeId = useMemo(() => {
     if (intake && /^[0-9a-f]{32}$/i.test(intake)) return intake;
@@ -57,7 +59,11 @@ function ShopCatalogPage() {
     if (effectiveIntakeId) {
       rememberIntake(effectiveIntakeId);
       getIntakeDetails(effectiveIntakeId)
-        .then((d) => alive && d && setSavedIntake(d))
+        .then((d) => {
+          if (!alive) return;
+          setIntakeLocked(!d);
+          if (d) setSavedIntake(d);
+        })
         .catch(() => {});
     }
     return () => {
@@ -118,6 +124,7 @@ function ShopCatalogPage() {
       </div>
 
       {/* Returning Customer Banner (Preserves ?intake=... discounts & saved birth details) */}
+      {intakeLocked && effectiveIntakeId && <SavedChartSignIn intakeId={effectiveIntakeId} />}
       {savedIntake && (
         <div className="rounded-sm border border-brand-gold/40 bg-brand-gold/10 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">

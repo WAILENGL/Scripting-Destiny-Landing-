@@ -34,7 +34,7 @@ import {
   getCatalog,
   getIntakeDetails,
   getOrdersConfig,
-  paidPdfUrl,
+  ownedReportHref,
   recallDiscount,
   startCheckout,
   startDirectCheckout,
@@ -47,6 +47,7 @@ import {
   type ProductCatalog,
   type PromoValidationSuccess
 } from './orders';
+import { SavedChartSignIn } from './SavedChartSignIn';
 import { PromoCodeBox } from './PromoCodeBox';
 import { getActiveSeasonalSale } from './HolidaySaleChrome';
 import { openCookieSettings, trackAddToCart, trackInitiateCheckout } from '@/lib/analytics';
@@ -144,6 +145,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
   const [checkoutEnabled, setCheckoutEnabled] = useState(true);
 
   // Returning customer state (from email magic link ?intake=<id> or current session)
+  const [intakeLocked, setIntakeLocked] = useState(false);
   const [loadingIntake, setLoadingIntake] = useState(Boolean(initialIntakeId));
   const [savedIntake, setSavedIntake] = useState<IntakeDetails | null>(null);
   const [editingDetails, setEditingDetails] = useState(false);
@@ -221,6 +223,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
       getIntakeDetails(initialIntakeId)
         .then((details) => {
           if (!alive) return;
+          setIntakeLocked(!details);
           if (details) {
             setSavedIntake(details);
             setName(details.input.name === 'Guest' ? '' : details.input.name || '');
@@ -857,6 +860,8 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
         </div>
       )}
 
+      {intakeLocked && initialIntakeId && <SavedChartSignIn intakeId={initialIntakeId} />}
+
       {!loadingIntake && savedIntake && (
         <section
           aria-label="Saved chart details"
@@ -949,7 +954,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                 for your welcome guide—reply whenever you&apos;re ready to begin.
               </p>
               <a
-                href={paidPdfUrl(savedIntake.intakeId, 'consult')}
+                href={ownedReportHref(savedIntake, 'consult')}
                 className="min-h-[44px] px-4 rounded-sm bg-brand-gold text-bg-dark font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 hover:brightness-105 shrink-0"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
@@ -965,7 +970,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                 book a <strong className="text-text-main">7-Day Email Consultation</strong> below for direct 1-on-1 Q&amp;A.
               </p>
               <a
-                href={paidPdfUrl(savedIntake.intakeId, 'premium')}
+                href={ownedReportHref(savedIntake, 'premium')}
                 className="min-h-[44px] px-4 rounded-sm border border-border-main bg-bg-dark text-text-main hover:border-brand-gold font-semibold text-xs inline-flex items-center justify-center gap-2 shrink-0"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
@@ -981,7 +986,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                 any time or upgrade below.
               </p>
               <a
-                href={paidPdfUrl(savedIntake.intakeId, 'standard')}
+                href={ownedReportHref(savedIntake, 'standard')}
                 className="min-h-[44px] px-4 rounded-sm border border-border-main bg-bg-dark text-text-main hover:border-brand-gold text-xs font-semibold inline-flex items-center justify-center gap-2 shrink-0"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
@@ -1200,7 +1205,7 @@ export function ShopPage({ initialIntakeId, surveyUrl, onStartSurvey }: ShopPage
                 <div className="space-y-2 pt-1">
                   {alreadyOwned ? (
                     <a
-                      href={paidPdfUrl(savedIntake!.intakeId, tier)}
+                      href={ownedReportHref(savedIntake!, tier)}
                       className="w-full min-h-[48px] px-4 rounded-sm border border-wood-yang/50 bg-wood-yang/10 text-text-main font-semibold text-sm flex items-center justify-center gap-2 hover:border-brand-gold transition-colors"
                     >
                       <Download className="w-4 h-4 text-wood-yang" aria-hidden="true" />
