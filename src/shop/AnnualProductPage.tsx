@@ -31,6 +31,7 @@ import {
   type ProductCatalog,
   type PromoValidationSuccess,
 } from './orders';
+import { SavedChartSignIn } from './SavedChartSignIn';
 import { PromoCodeBox } from './PromoCodeBox';
 import { trackInitiateCheckout } from '../lib/analytics';
 
@@ -135,6 +136,7 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
 
   // Discount / Promo code state
   const [promoInput, setPromoInput] = useState('');
+  const [intakeLocked, setIntakeLocked] = useState(false);
   const [appliedPromo, setAppliedPromo] = useState<PromoValidationSuccess | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
   const [promoLoading, setPromoLoading] = useState(false);
@@ -156,7 +158,9 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
       rememberIntake(effectiveIntakeId);
       getIntakeDetails(effectiveIntakeId)
         .then((d) => {
-          if (!alive || !d) return;
+          if (!alive) return;
+          setIntakeLocked(!d);
+          if (!d) return;
           setSavedIntake(d);
           if (!isGift) {
             setName(d.input.name || '');
@@ -424,6 +428,8 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
         <ArrowLeft className="w-3.5 h-3.5" />
         <span>Back to All Products</span>
       </Link>
+
+      {intakeLocked && effectiveIntakeId && <SavedChartSignIn intakeId={effectiveIntakeId} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Product Overview */}

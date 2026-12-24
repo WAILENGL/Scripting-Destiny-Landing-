@@ -291,6 +291,34 @@ export function recallIntake(): string | null {
   }
 }
 
+// The secret that opens an order: its id alone opens nothing. The server hands it once to the browser that created the order; links we email
+// carry their own in #k=, which index.html moves here before any analytics runs. Never put it in a query string, analytics or a log.
+const orderKeyName = (intakeId: string) => `sd_order_key:${intakeId}`;
+
+export function rememberOrderKey(intakeId: string, key: unknown) {
+  if (typeof key !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(key)) return;
+  try {
+    sessionStorage.setItem(orderKeyName(intakeId), key);
+  } catch {
+    /* storage unavailable: the customer can still sign in with an emailed code */
+  }
+}
+
+/** Headers that prove this visitor may open the order: the key held by this tab, and/or the signed-in customer. */
+function orderHeaders(intakeId: string): Record<string, string> {
+  let key: string | null = null;
+  try {
+    key = sessionStorage.getItem(orderKeyName(intakeId));
+  } catch {
+    /* storage unavailable */
+  }
+  const session = recallCustomerSession();
+  return {
+    ...(key ? { 'X-Order-Key': key } : {}),
+    ...(session ? { Authorization: `Bearer ${session}` } : {})
+  };
+}
+
 // A purchase in progress: survives a refresh or closing the modal, so the customer can always get back to their reading
 const CHECKOUT_KEY = 'sd_checkout';
 export interface PendingCheckout {
@@ -442,7 +470,7 @@ export async function validatePromoCode(opts: {
   try {
     const res = await fetch('https://app.scriptingdestiny.com/api/orders/validate-promo', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(opts.intakeId ? orderHeaders(opts.intakeId) : {}) },
       body: JSON.stringify({
         code: trimmed,
         tier: opts.tier,
@@ -579,13 +607,14 @@ export async function requestFreeReport(
   if (!res.ok) throw await readError(res, 'Your free report could not be created. Please try again.');
   const data = await res.json();
   rememberIntake(data.intakeId);
+  rememberOrderKey(data.intakeId, data.accessKey);
   return data;
 }
 
 export async function declineOffer(intakeId: string): Promise<Discount> {
   const res = await fetch(`https://app.scriptingdestiny.com/api/orders/${encodeURIComponent(intakeId)}/decline-offer`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...orderHeaders(intakeId) },
     body: '{}'
   });
   if (!res.ok) throw await readError(res, 'The offer could not be loaded. Please try again.');
@@ -606,7 +635,7 @@ export async function startCheckout(
   try {
     res = await fetch(`https://app.scriptingdestiny.com/api/orders/${encodeURIComponent(intakeId)}/checkout`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...orderHeaders(intakeId) },
       body: JSON.stringify({
         tier,
         ...(discountCode ? { discountCode } : {}),
@@ -671,6 +700,7 @@ export async function startDirectCheckout(
   const data = await res.json();
   if (!data?.url || !data?.intakeId) throw new OrderError('The payment page could not be opened. Please try again.', 502);
   rememberIntake(data.intakeId);
+  rememberOrderKey(data.intakeId, data.accessKey);
   rememberCheckout({ intakeId: data.intakeId, tier, returned: false });
   return { url: data.url, intakeId: data.intakeId };
 }
@@ -704,9 +734,11 @@ export interface IntakeDetails {
   discount: Discount | null;
 }
 
-/** Loads a returning customer's stored birth details via their unguessable intakeId token. */
+/** Loads a returning customer's stored birth details. null when this visitor may not open the order (or there is no such order). */
 export async function getIntakeDetails(intakeId: string): Promise<IntakeDetails | null> {
-  const res = await fetch(`https://app.scriptingdestiny.com/api/orders/${encodeURIComponent(intakeId)}/details`);
+  const res = await fetch(`https://app.scriptingdestiny.com/api/orders/${encodeURIComponent(intakeId)}/details`, {
+    headers: orderHeaders(intakeId)
+  });
   if (res.status === 404) return null;
   if (!res.ok) throw await readError(res, 'Could not load your saved chart details.');
   const data = await res.json();
@@ -741,7 +773,9 @@ export function consumeShopIntakeParam(): string | null {
 
 /** Orders on an intake plus the tiers already bought (not refunded), which can't be bought again. */
 export async function getOrderSummary(intakeId: string): Promise<{ orders: OrderInfo[]; ownedTiers: PaidTier[] }> {
-  const res = await fetch(`https://app.scriptingdestiny.com/api/orders/${encodeURIComponent(intakeId)}/status`);
+  const res = await fetch(`https://app.scriptingdestiny.com/api/orders/${encodeURIComponent(intakeId)}/status`, {
+    headers: orderHeaders(intakeId)
+  });
   if (!res.ok) throw await readError(res, 'Could not check your order.');
   const data = await res.json();
   const orders: OrderInfo[] = Array.isArray(data?.orders) ? data.orders : [];
@@ -762,6 +796,12 @@ export const paidPdfUrl = (intakeId: string, tier?: PaidTier, token?: string) =>
   const qs = q.toString();
   return `https://app.scriptingdestiny.com/api/orders/${encodeURIComponent(intakeId)}/report.pdf${qs ? `?${qs}` : ''}`;
 };
+
+/** Where an owned report is downloaded: directly when this visitor holds its download token, otherwise after signing in. */
+export function ownedReportHref(details: IntakeDetails, tier: PaidTier): string {
+  const token = details.orders.find((o) => o.tier === tier && o.downloadToken)?.downloadToken;
+  return token ? paidPdfUrl(details.intakeId, tier, token) : `/account?intake=${encodeURIComponent(details.intakeId)}`;
+}
 
 // ---------- Customer Account Portal API ----------
 const ACCOUNT_SESSION_KEY = 'sd_customer_session';

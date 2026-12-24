@@ -115,6 +115,12 @@ function AccountPortalPage() {
     };
   }, [sessionToken]);
 
+  // Someone sent here from a particular chart goes back to that one (it holds the upgrade credit), as long as it is theirs.
+  const linkedIntake =
+    validIntake && portal && (portal.orders.some((o) => o.intakeId === validIntake) || portal.reports.some((r) => r.id === validIntake))
+      ? validIntake
+      : undefined;
+
   const handleRequestCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -326,7 +332,7 @@ function AccountPortalPage() {
                   </div>
                   <Link
                     to="/shop"
-                    search={{ intake: portal.latestIntakeId }}
+                    search={{ intake: linkedIntake ?? portal.latestIntakeId }}
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-gold hover:underline shrink-0"
                   >
                     <span>Upgrade with Saved Details</span>

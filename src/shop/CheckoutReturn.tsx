@@ -271,17 +271,18 @@ export function CheckoutReturn({ outcome, intakeId, onClose }: CheckoutReturnPro
               <MailCheck className="w-5 h-5 text-wood-yang shrink-0" aria-hidden="true" />
               <span>
                 {view.tier === 'consult'
-                  ? 'Your Full Reading PDF is ready below, and we have emailed you a separate welcome guide explaining how to start your 7-Day Private Email Consultation (7 business days, Mon–Fri).'
+                  ? `Your Full Reading PDF is ready ${view.downloadToken ? 'below' : 'in your email'}, and we have emailed you a separate welcome guide explaining how to start your 7-Day Private Email Consultation (7 business days, Mon–Fri).`
                   : `Your ${TIER_INFO[view.tier].name} is ready. ${view.emailSent ? 'A copy has been emailed to you.' : "We'll also email you a copy."}`}
               </span>
             </p>
-            <a
+            {/* No token when the customer came through an emailed link: that opens the chart, not the report, which is in their inbox */}
+            {view.downloadToken && <a
               href={paidPdfUrl(intakeId, view.tier, view.downloadToken)}
               className="inline-flex items-center gap-2 min-h-[48px] px-5 rounded-sm bg-brand-gold text-bg-dark font-semibold hover:brightness-105"
             >
               <Download className="w-4 h-4" aria-hidden="true" />
               Download your {view.tier === 'consult' ? 'included Full Reading (PDF)' : 'reading (PDF)'}
-            </a>
+            </a>}
           </div>
         )}
         {view.kind === 'delayed' && (
@@ -297,7 +298,13 @@ export function CheckoutReturn({ outcome, intakeId, onClose }: CheckoutReturnPro
           </p>
         )}
         {view.kind === 'not-found' && (
-          <p className="text-text-main">We couldn&apos;t find this order. If you were charged, check your email for your reading.</p>
+          <p className="text-text-main">
+            We can&apos;t show this order in this browser. If you were charged, your reading is on its way to your email. You can also{' '}
+            <a href={`/account?intake=${encodeURIComponent(intakeId)}`} className="text-brand-gold underline">
+              sign in to your account
+            </a>{' '}
+            to download it.
+          </p>
         )}
       </div>
     </ModalShell>

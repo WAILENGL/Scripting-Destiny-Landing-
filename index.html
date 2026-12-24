@@ -8,6 +8,22 @@
     <meta name="theme-color" content="#131417" id="theme-color-meta" />
     <link rel="icon" type="image/png" href="./favicon.png" />
 
+    <!-- Emailed order links end in #k=<key>, the secret that opens the order. Must stay ABOVE the analytics tags: it moves the key into this
+         tab's sessionStorage and cleans the address bar, so the key never reaches Google, Meta or the browser history. -->
+    <script id="order-link-key">
+      (function () {
+        var key = /^#k=([A-Za-z0-9_-]{43})$/.exec(location.hash);
+        if (location.hash.indexOf("#k=") !== 0) return;
+        var order = /[?&]intake=([0-9a-f]{32})(?:&|$)/.exec(location.search);
+        try {
+          // A key this browser already holds is kept: the one it got when it placed the order can do more than an emailed one.
+          var name = order && "sd_order_key:" + order[1];
+          if (key && name && !sessionStorage.getItem(name)) sessionStorage.setItem(name, key[1]);
+        } catch (e) {}
+        history.replaceState(history.state, "", location.pathname + location.search);
+      })();
+    </script>
+
     <!-- Region-aware Google Consent Mode v2 & Meta Pixel (strict opt-in in EEA/UK; opt-out elsewhere; GPC always respected) -->
     <script>
       window.dataLayer = window.dataLayer || [];
