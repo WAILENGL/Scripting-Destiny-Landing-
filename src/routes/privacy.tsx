@@ -6,10 +6,9 @@ import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { LanguageToggle } from "@/components/site/LanguageToggle";
 import { useLanguage } from "@/hooks/useLanguage";
 import { openCookieSettings } from "@/lib/analytics";
+import { PAGES } from "@/seo/pages";
 
-const TITLE = "Privacy & Birth Data Protection Policy — Scripting Destiny";
-const DESC =
-  "Comprehensive global privacy and birth data protection policy for Scripting Destiny, compliant with EU/UK GDPR, Singapore PDPA, and US/California (CCPA/CPRA) standards.";
+const { title: TITLE, description: DESC } = PAGES["/privacy"];
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({

@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { CookieConsent } from "../components/site/CookieConsent";
 import { trackMetaPageView } from "../lib/analytics";
+import { titleFor } from "../seo/pages";
 
 function NotFoundComponent() {
   return (
@@ -109,6 +110,7 @@ function RootComponent() {
   const initialMount = useRef(true);
 
   useEffect(() => {
+    document.title = titleFor(pathname);
     if (initialMount.current) {
       initialMount.current = false;
       return;

@@ -17,10 +17,9 @@ import {
 import { AstrolabeHero } from "@/components/site/AstrolabeHero";
 import { InkStroke, Reveal } from "@/components/site/Ink";
 import logo from "@/assets/logo.png";
+import { PAGES } from "@/seo/pages";
 
-const TITLE = "Scripting Destiny — Know your nature. Time your moves.";
-const DESC =
-  "Enter your birth date and discover your BaZi Day Master: your natural strengths, element balance and the 10-year cycles that shape your best timing.";
+const { title: TITLE, description: DESC } = PAGES["/"];
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { confirmed?: string } => ({
