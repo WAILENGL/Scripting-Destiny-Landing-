@@ -68,6 +68,11 @@ function AccountPortalPage() {
   const [accountMarketingOptIn, setAccountMarketingOptIn] = useState(false);
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [proofBy, setProofBy] = useState<"password" | "code">("password"); // how an existing password is replaced
+  const [proof, setProof] = useState("");
+  const [proofCodeSent, setProofCodeSent] = useState(false);
+  const [downloading, setDownloading] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const [passwordSavedMsg, setPasswordSavedMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -167,6 +172,37 @@ function AccountPortalPage() {
     }
   };
 
+  const handleDownload = async (downloadPath: string) => {
+    if (!sessionToken) return;
+    setDownloadError(null);
+    setDownloading(downloadPath);
+    try {
+      window.location.assign(await accountReportDownloadUrl(downloadPath, sessionToken));
+    } catch (err: any) {
+      setDownloadError(err?.message || "The download could not be started. Please try again.");
+    } finally {
+      setDownloading(null);
+    }
+  };
+
+  // No password yet, or the customer forgot it: an emailed code proves it is them.
+  const needsCode = !portal?.hasPassword || proofBy === "code";
+
+  const handleSendProofCode = async () => {
+    if (!portal) return;
+    setError(null);
+    setPasswordSavedMsg(null);
+    setBusy(true);
+    try {
+      await requestAccountCode(portal.email);
+      setProofCodeSent(true);
+    } catch (err: any) {
+      setError(err?.message || "Could not send the code.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleSetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sessionToken) return;
@@ -174,8 +210,16 @@ function AccountPortalPage() {
     setPasswordSavedMsg(null);
     setBusy(true);
     try {
-      await setCustomerPassword(sessionToken, newPassword);
+      const res = await setCustomerPassword(
+        sessionToken,
+        newPassword,
+        needsCode ? { code: proof.trim() } : { currentPassword: proof },
+      );
       setNewPassword("");
+      setProof("");
+      setProofCodeSent(false);
+      setProofBy("password");
+      if (res.token) setSessionToken(res.token);
       setPasswordSavedMsg("Password saved. You can now sign in with email + password anytime.");
       setPortal((p) => (p ? { ...p, hasPassword: true } : p));
     } catch (err: any) {
@@ -295,6 +339,7 @@ function AccountPortalPage() {
                 </div>
               ) : (
                 <div className="grid gap-3">
+                  {downloadError && <p role="alert" className="text-xs text-red-400">{downloadError}</p>}
                   {portal.reports.map((rep, idx) => (
                     <div
                       key={`${rep.kind}-${rep.id}-${rep.tier}-${idx}`}
@@ -306,13 +351,15 @@ function AccountPortalPage() {
                           Prepared {new Date(rep.createdAt).toLocaleDateString()}
                         </p>
                       </div>
-                      <a
-                        href={accountReportDownloadUrl(rep.downloadPath, sessionToken)}
+                      <button
+                        type="button"
+                        onClick={() => handleDownload(rep.downloadPath)}
+                        disabled={downloading === rep.downloadPath}
                         className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-sm bg-brand-gold text-bg-dark text-xs font-semibold hover:brightness-105 transition-all shrink-0"
                       >
                         <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Download PDF</span>
-                      </a>
+                        <span>{downloading === rep.downloadPath ? "Preparing..." : "Download PDF"}</span>
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -365,15 +412,43 @@ function AccountPortalPage() {
               )}
               {error && <p className="text-xs text-red-400">{error}</p>}
 
-              <form onSubmit={handleSetPassword} className="flex flex-col sm:flex-row gap-3 max-w-md">
+              {needsCode && !proofCodeSent ? (
+                <div className="space-y-2">
+                  <p className="text-xs text-text-dim">First, we will email a 6-digit code to {portal.email} to confirm it is you.</p>
+                  <button
+                    type="button"
+                    onClick={handleSendProofCode}
+                    disabled={busy}
+                    className="px-4 py-2.5 rounded-sm border border-brand-gold/60 text-brand-gold text-xs font-semibold hover:bg-brand-gold/10 transition-colors disabled:opacity-50"
+                  >
+                    {busy ? "Sending..." : "Email Me a Code"}
+                  </button>
+                </div>
+              ) : (
+              <form onSubmit={handleSetPassword} className="flex flex-col gap-3 max-w-md">
+                <input
+                  type={needsCode ? "text" : "password"}
+                  inputMode={needsCode ? "numeric" : undefined}
+                  autoComplete={needsCode ? "one-time-code" : "current-password"}
+                  pattern={needsCode ? "\\s*[0-9]{6}\\s*" : undefined}
+                  required
+                  value={proof}
+                  onChange={(e) => setProof(e.target.value)}
+                  aria-label={needsCode ? "6-digit code from your email" : "Current password"}
+                  placeholder={needsCode ? "6-digit code from your email" : "Current password"}
+                  className="rounded-sm border border-border-main bg-bg-dark px-3.5 py-2.5 text-sm text-text-main placeholder:text-text-dim focus:outline-none focus:border-brand-gold"
+                />
                 <input
                   type="password"
                   minLength={8}
+                  maxLength={128}
+                  autoComplete="new-password"
                   required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Minimum 8 characters"
-                  className="flex-1 rounded-sm border border-border-main bg-bg-dark px-3.5 py-2.5 text-sm text-text-main placeholder:text-text-dim focus:outline-none focus:border-brand-gold"
+                  aria-label="New password"
+                  placeholder="New password (minimum 8 characters)"
+                  className="rounded-sm border border-border-main bg-bg-dark px-3.5 py-2.5 text-sm text-text-main placeholder:text-text-dim focus:outline-none focus:border-brand-gold"
                 />
                 <button
                   type="submit"
@@ -382,7 +457,17 @@ function AccountPortalPage() {
                 >
                   {busy ? "Saving..." : portal.hasPassword ? "Change Password" : "Set Password"}
                 </button>
+                {!needsCode && (
+                  <button
+                    type="button"
+                    onClick={() => { setProofBy("code"); setProof(""); }}
+                    className="self-start text-xs text-text-dim hover:text-brand-gold underline"
+                  >
+                    Forgot it? Use an emailed code instead
+                  </button>
+                )}
               </form>
+              )}
             </section>
           </div>
         ) : (

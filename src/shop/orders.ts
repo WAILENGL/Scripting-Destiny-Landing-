@@ -906,17 +906,27 @@ export async function loginCustomerPassword(
   return data;
 }
 
-export async function setCustomerPassword(token: string, password: string): Promise<{ ok: boolean; hasPassword: boolean }> {
+/**
+ * Setting a password also takes proof that it is really the owner: the current password, or a code just emailed to them.
+ * It signs out every other device; the new session for this one is remembered and returned.
+ */
+export async function setCustomerPassword(
+  token: string,
+  password: string,
+  proof: { currentPassword: string } | { code: string },
+): Promise<{ ok: boolean; hasPassword: boolean; token?: string }> {
   const res = await fetch('https://app.scriptingdestiny.com/api/account/set-password', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ password }),
+    body: JSON.stringify({ password, ...proof }),
   });
   if (!res.ok) throw await readError(res, 'Could not update password.');
-  return res.json();
+  const data = await res.json();
+  if (data.token) rememberCustomerSession(data.token);
+  return data;
 }
 
 export async function getCustomerPortal(token: string): Promise<CustomerPortalData> {
@@ -969,9 +979,19 @@ export async function redeemGiftVoucher(
   return data;
 }
 
-export function accountReportDownloadUrl(downloadPath: string, token: string): string {
-  const sep = downloadPath.includes('?') ? '&' : '?';
-  return `https://app.scriptingdestiny.com${downloadPath}${sep}session=${encodeURIComponent(token)}`;
+/**
+ * A download link for one report, good for about a minute. The session itself must never be put in a URL: it would stay in the browser
+ * history and in server logs.
+ */
+export async function accountReportDownloadUrl(downloadPath: string, token: string): Promise<string> {
+  const base = 'https://app.scriptingdestiny.com';
+  const res = await fetch(base + downloadPath, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+  if (res.status === 404) {
+    // TEMPORARY: the app does not offer such links yet. Remove this once it does.
+    return `${base}${downloadPath}${downloadPath.includes('?') ? '&' : '?'}session=${encodeURIComponent(token)}`;
+  }
+  if (!res.ok) throw await readError(res, 'The download could not be started. Please try again.');
+  return base + (await res.json()).url;
 }
 
 /**
