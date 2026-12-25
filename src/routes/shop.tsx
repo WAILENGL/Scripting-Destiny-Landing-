@@ -5,10 +5,9 @@ import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { CheckoutReturn } from "@/shop/CheckoutReturn";
 import { HolidaySnow } from "@/shop/HolidaySaleChrome";
 import { consumeCheckoutReturn, type CheckoutOutcome } from "@/shop/orders";
+import { PAGES } from "@/seo/pages";
 
-const TITLE = "BaZi Reports, 2027 Annual Forecasts & Consultations — Scripting Destiny";
-const DESC =
-  "Commission your True Solar Time Life Strategy Blueprint, 2027 Annual BaZi Forecast, Holiday Clarity Bundle, or 7-Day Private Email Consultation.";
+const { title: TITLE, description: DESC } = PAGES["/shop"];
 
 export const Route = createFileRoute("/shop")({
   validateSearch: (

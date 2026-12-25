@@ -6,9 +6,9 @@ import { InkStroke } from "@/components/site/Ink";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { LanguageToggle } from "@/components/site/LanguageToggle";
 import { useLanguage } from "@/hooks/useLanguage";
+import { PAGES } from "@/seo/pages";
 
-const TITLE = "Confirmation Successful — Scripting Destiny";
-const DESC = "Your place on the Scripting Destiny early access waitlist is confirmed.";
+const { title: TITLE, description: DESC } = PAGES["/confirmed"];
 
 export const Route = createFileRoute("/confirmed")({
   head: () => ({

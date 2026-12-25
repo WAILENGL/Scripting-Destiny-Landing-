@@ -6,10 +6,9 @@ import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { LanguageToggle } from "@/components/site/LanguageToggle";
 import { useLanguage } from "@/hooks/useLanguage";
 import { openCookieSettings } from "@/lib/analytics";
+import { PAGES } from "@/seo/pages";
 
-const TITLE = "Terms of Service & End User Agreement — Scripting Destiny";
-const DESC =
-  "Official Terms of Service, Digital Report & Consultation Terms, End User License Agreement (EULA), and Data Use Terms for Scripting Destiny.";
+const { title: TITLE, description: DESC } = PAGES["/terms"];
 
 export const Route = createFileRoute("/terms")({
   head: () => ({

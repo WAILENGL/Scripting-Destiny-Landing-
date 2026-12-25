@@ -14,6 +14,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import logo from "@/assets/logo.png";
+import { PAGES } from "@/seo/pages";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import {
   accountReportDownloadUrl,
@@ -39,12 +40,8 @@ export const Route = createFileRoute("/account")({
   }),
   head: () => ({
     meta: [
-      { title: "My Account & Reports — Scripting Destiny" },
-      {
-        name: "description",
-        content:
-          "Access your saved BaZi chart, unlimited PDF report downloads, order history, and returning-customer loyalty credits.",
-      },
+      { title: PAGES["/account"].title },
+      { name: "description", content: PAGES["/account"].description },
     ],
   }),
   component: AccountPortalPage,

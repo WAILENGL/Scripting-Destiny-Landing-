@@ -9,6 +9,7 @@ import { LanguageToggle } from "@/components/site/LanguageToggle";
 import { useLanguage } from "@/hooks/useLanguage";
 import { BREVO_CONFIG } from "@/config/newsletter";
 import { trackSurveySubmission } from "@/lib/analytics";
+import { PAGES } from "@/seo/pages";
 
 declare global {
   interface Window {
@@ -18,9 +19,7 @@ declare global {
   }
 }
 
-const TITLE = "Life Clarity & Timing Inquiry — Scripting Destiny";
-const DESC =
-  "Share your perspective on life clarity, personal crossroads, and timing to help shape the Scripting Destiny experience.";
+const { title: TITLE, description: DESC } = PAGES["/survey"];
 
 // Default English form
 const TALLY_FORM_ID_EN = "Ge6Deo";

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Download, ArrowRight, Lock, UserCheck } from "lucide-react";
 import logo from "@/assets/logo.png";
+import { PAGES } from "@/seo/pages";
 
 const API_BASE = "https://app.scriptingdestiny.com";
 
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/download")({
     token: typeof search.token === "string" ? search.token : undefined,
   }),
   head: () => ({
-    meta: [{ title: "Download Your BaZi Reading — Scripting Destiny" }],
+    meta: [{ title: PAGES["/download"].title }],
   }),
   component: DownloadReportPage,
 });
