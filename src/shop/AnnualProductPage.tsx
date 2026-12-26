@@ -312,7 +312,13 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
 
     const needsBirthDetails = !isGift || giftKnowsDetails;
     if (!name.trim()) return setError(isGift ? "Please enter the recipient's name." : 'Please enter your name.');
-    if (needsBirthDetails && !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return setError('Please select a valid birth date.');
+    if (needsBirthDetails) {
+      const m = birthDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const yr = m ? Number(m[1]) : 0;
+      if (!m || yr < 1900 || yr > 2100) {
+        return setError('Please enter a valid birth date (year between 1900 and 2100).');
+      }
+    }
 
     if (isGift) {
       if (!EMAIL_RE.test(recipientEmail.trim())) return setError("Please enter a valid recipient email address.");
@@ -752,6 +758,8 @@ export function AnnualProductPage({ mode, initialIntakeId }: AnnualProductPagePr
                 <input
                   type="date"
                   required
+                  min="1900-01-01"
+                  max="2100-12-31"
                   value={birthDate}
                   onChange={(e) => setBirthDate(e.target.value)}
                   className="w-full rounded-sm border border-border-main bg-bg-dark px-3 py-2 text-sm text-text-main focus:outline-none focus:border-brand-gold"
