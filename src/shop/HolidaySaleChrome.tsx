@@ -13,13 +13,13 @@ export interface SeasonalSale {
 /**
  * Mirrors backend seasonal schedule (ends 11:59 PM PST / UTC-8):
  * - Dec 20 – Dec 25, 2026 (11:59 PM PST): 50% OFF Christmas Sale
- * - Dec 26, 2026 – Jan 1, 2027 (11:59 PM PST): 30% OFF End-of-Year Sale
+ * - Dec 26, 2026 – Jan 2, 2027 (11:59 PM PST): 30% OFF End-of-Year Sale
  */
 export function getActiveSeasonalSale(now: Date = new Date()): SeasonalSale | null {
   const ts = now.getTime();
   const xmasStart = Date.parse("2026-12-20T00:00:00+08:00");
   const xmasEnd = Date.parse("2026-12-25T23:59:59-08:00");
-  const eoyEnd = Date.parse("2027-01-01T23:59:59-08:00");
+  const eoyEnd = Date.parse("2027-01-02T23:59:59-08:00");
   if (ts >= xmasStart && ts <= xmasEnd) {
     return {
       id: "christmas_50",
@@ -33,7 +33,7 @@ export function getActiveSeasonalSale(now: Date = new Date()): SeasonalSale | nu
       id: "eoy_30",
       percent: 30,
       label: "End-of-Year Sale",
-      endsAt: "2027-01-01T23:59:59-08:00",
+      endsAt: "2027-01-02T23:59:59-08:00",
     };
   }
   return null;
@@ -49,7 +49,7 @@ const SNOW_FLAKES = Array.from({ length: 42 }, (_, i) => ({
   sway: i % 2 === 0 ? "sd-snow-fall-a" : "sd-snow-fall-b",
 }));
 
-/** Soft, visible luxury CSS snowfall overlay (active Dec 20 – Jan 1 only; respects reduced motion). */
+/** Soft, visible luxury CSS snowfall overlay (active Dec 20 – Jan 2 only; respects reduced motion). */
 export function HolidaySnow({ sale }: { sale?: SeasonalSale | null }) {
   const active = sale ?? getActiveSeasonalSale();
   if (!active) return null;
@@ -161,7 +161,7 @@ export function HolidaySaleBanner({
             —{" "}
             {isXmas
               ? "All prices automatically discounted — ends Dec 25 at 11:59 PM PST."
-              : "All prices automatically discounted — ends Jan 1 at 11:59 PM PST."}
+              : "All prices automatically discounted — ends Jan 2 at 11:59 PM PST."}
           </span>
         </div>
 
@@ -225,7 +225,7 @@ export function HolidaySaleBanner({
             <span>
               {isXmas
                 ? "Christmas Sale · Dec 20 – Dec 25"
-                : "End-of-Year 2027 Clarity Sale · Dec 26 – Jan 1"}
+                : "End-of-Year 2027 Clarity Sale · Dec 26 – Jan 2"}
             </span>
           </div>
 
@@ -264,7 +264,7 @@ export function HolidaySaleBanner({
           <p className="text-xs sm:text-[13.5px] text-[#e7e2d7] leading-relaxed max-w-lg drop-shadow-sm">
             {isXmas
               ? "A meaningful gift with zero shipping deadlines. Order for yourself or schedule a Christmas morning 8:00 AM gift delivery. Offer ends Dec 25 at 11:59 PM PST."
-              : "Step into 2027 with clarity — every Life Strategy Blueprint, 2027 Annual Forecast, and Bundle is automatically 30% off. Offer ends Jan 1 at 11:59 PM PST."}
+              : "Step into 2027 with clarity — every Life Strategy Blueprint, 2027 Annual Forecast, and Bundle is automatically 30% off. Offer ends Jan 2 at 11:59 PM PST."}
           </p>
         </div>
       </div>
